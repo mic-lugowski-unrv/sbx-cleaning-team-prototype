@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Manage Cleaning Team</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#2b2d36}
+*{box-sizing:border-box}
+a{color:#2a62c9}a:hover{color:#1d4a9c}
+button{font-family:inherit}
+.icon-btn{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:6px;color:#6b6e78;cursor:pointer;padding:0;flex:none}
+.icon-btn:hover{background:#f2f3f5;color:#2b2d36}
+.icon-btn:disabled{color:#c4c6cc;cursor:not-allowed;background:transparent}
+.chip-wrap{position:relative;display:inline-flex}
+.chip{height:24px;padding:0 8px;border-radius:12px;font-size:12px;font-weight:500;line-height:1;display:inline-flex;align-items:center;gap:4px;cursor:pointer;border:1px solid transparent;transition:background .12s,border-color .12s,box-shadow .12s;white-space:nowrap}
+.chip:focus-visible{outline:2px solid #4f63b3;outline-offset:2px}
+.chip-assigned{background:#ebedfa;border-color:#5361ad;color:#3a4796}
+.chip-assigned:hover{background:#dde1f6}
+.chip-none{background:#f2f3f5;border-color:#f2f3f5;color:#6b6e78}
+.chip-none:hover{background:#e7e8eb;border-color:#e7e8eb}
+.chip-onetime{background:#ebedfa;border:1px dashed #5361ad;color:#3a4796}
+.chip-onetime:hover{background:#dde1f6}
+.chip-skipped{background:#f5f6fc;border:1px dashed #9ea7d8;color:#6f7ab8}
+.chip-skipped:hover{background:#eceef9}
+.chip-skipped .lbl{text-decoration:line-through}
+.chip-dis-on{background:#f5f6fc;border-color:#c3c9ea;color:#a3abda;cursor:default}
+.chip-dis-off{background:#f6f6f8;border-color:#f6f6f8;color:#c4c6cc;cursor:default}
+.chip-open{box-shadow:0 0 0 3px rgba(83,97,173,.2)}
+.chip-conflict{background:#fdf1e7;border:1px solid #f1c9a8;color:#94460d;cursor:default}
+.day-tag{width:44px;height:24px;border-radius:12px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.day-free{background:#ebedfa;border:1px solid #5361ad;color:#3a4796}
+.day-conf{background:#fdf1e7;border:1px solid #f1c9a8;color:#94460d}
+.cf-row{display:flex;gap:16px;align-items:flex-start;padding:14px 16px;border-top:1px solid #e9eaec}
+.cf-row:first-child{border-top:0}
+.cf-title{font-size:14px;line-height:20px;color:#2b2d36;font-weight:500}
+.cf-ok{font-size:14px;line-height:20px;color:#1f6b38;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chip-dis-warn{background:#fdf6f0;border-color:#f6dfcc;color:#c98a5c;cursor:default}
+.chip:focus{outline:none}.chip:focus-visible{outline:2px solid #4f63b3;outline-offset:2px}
+.badge-conf{height:22px;padding:0 6px;border-radius:4px;font-size:12px;font-weight:500;line-height:1;background:#fdf1e7;color:#94460d;display:inline-flex;align-items:center;gap:4px;cursor:default;outline:none}
+.badge-conf:focus-visible{outline:2px solid #4f63b3;outline-offset:2px}
+.tip.tip-ml{white-space:pre-line;text-align:left;width:max-content;max-width:280px}
+.pop{position:absolute;bottom:calc(100% + 6px);right:0;width:340px;background:#fff;border:1px solid #e9eaec;border-radius:8px;box-shadow:0 8px 24px rgba(20,22,40,.14);z-index:60;text-align:left}
+.pop-h{padding:12px 16px 8px;font-size:14px;line-height:20px;font-weight:600;color:#2b2d36}
+.pop-row{display:flex;gap:12px;align-items:flex-start;padding:10px 16px;border-top:1px solid #f0f1f3}
+.pop-f{display:flex;align-items:center;gap:6px;padding:10px 16px;border-top:1px solid #e9eaec;font-size:12px;line-height:16px;font-weight:500;border-radius:0 0 8px 8px}
+.pop-f-ok{color:#1f6b38;background:#f3f9f5}
+.pop-f-warn{color:#94460d;background:#fdf1e7}
+.notice{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:8px;font-size:14px;line-height:20px}
+.notice-info{background:#f4f5fa;color:#2b2d36}
+.notice-warn{background:#fdf1e7;color:#6e3409}
+.tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1f2027;color:#fff;font-size:12px;font-weight:500;line-height:16px;padding:5px 8px;border-radius:6px;white-space:nowrap;z-index:50;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.18);opacity:0;animation:tipIn .15s ease-out .5s forwards}
+.tip::after{content:"";position:absolute;bottom:-4px;left:50%;width:8px;height:8px;background:#1f2027;transform:translateX(-50%) rotate(45deg);border-radius:1px}
+@keyframes tipIn{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translate(-50%,0)}}
+.scrim{position:fixed;inset:0;z-index:55;background:transparent}
+.menu{position:absolute;top:calc(100% + 6px);right:0;width:300px;background:#fff;border:1px solid #e9eaec;border-radius:8px;box-shadow:0 8px 24px rgba(20,22,40,.14);padding:4px 0;z-index:60;text-align:left}
+.mi{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border:0;background:transparent;text-align:left;font-size:14px;line-height:20px;color:#2b2d36;cursor:pointer}
+.mi + .mi{border-top:1px solid #f0f1f3}
+.mi:hover,.mi:focus-visible{background:#f4f5fa;outline:none}
+.tab{flex:1;height:30px;border:0;border-radius:6px;background:transparent;font-size:14px;font-weight:500;color:#6b6e78;cursor:pointer}
+.tab-on{background:#fff;color:#2b2d36;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.name{font-size:14px;line-height:20px;color:#2b2d36}
+.name-muted{color:#9a9ca9}
+.sub{font-size:12px;line-height:16px;color:#6b6e78}
+.sub-status{color:#2a62c9}
+.cnt-ok{color:#2b2d36;font-weight:600}
+.cnt-warn{color:#c25a10;font-weight:600}
+.btn{height:36px;padding:0 12px;border-radius:6px;border:0;font-size:14px;font-weight:500;cursor:pointer}
+.btn-primary{background:#4f63b3;color:#fff}
+.btn-primary:hover{background:#43559e}
+.btn-primary:disabled{background:#b9c1e3;cursor:not-allowed}
+.btn-secondary{background:#f2f3f5;color:#2b2d36}
+.btn-secondary:hover{background:#e7e8eb}
+.conf{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:#2a62c9;background:transparent;border:0;cursor:pointer;padding:0;white-space:nowrap}
+.search{width:100%;height:36px;border:1px solid #f4f4f6;background:#f4f4f6;border-radius:6px;padding:0 12px 0 40px;font-size:14px;color:#2b2d36;font-family:inherit;outline:none}
+.search:focus{border-color:#4f63b3;background:#fff}
+.nav{display:flex;align-items:center;gap:12px;height:36px;padding:0 16px;border-radius:6px;font-size:14px;font-weight:500;color:#c9cde0}
+.chip-click{cursor:pointer}
+.chip-dis-warn.chip-click:hover{background:#fbe9db;border-color:#efcfb3}
+.menu-up{top:auto;bottom:calc(100% + 6px)}
+.pop-down{bottom:auto;top:calc(100% + 6px)}
+.pop-link{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:13px;line-height:18px;font-weight:500;color:#2a62c9;background:transparent;border:0;padding:0;cursor:pointer;align-self:flex-start}
+.pop-link:hover{color:#1d4a9c;text-decoration:underline}
+.chip-static{cursor:default}
+.menu-info{display:flex;flex-direction:column;gap:2px;padding:10px 16px 12px;border-bottom:1px solid #f0f1f3}
+.menu-info-k{font-size:11px;line-height:16px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#94460d}
+.menu-wide{width:360px}
+.mi-col{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:2px}
+.mi-sub{font-size:12px;line-height:16px;color:#6b6e78}
+.mi-sub-warn{display:flex;align-items:flex-start;gap:4px;color:#94460d}
+.mi:disabled{color:#a8aab4;cursor:not-allowed;background:transparent}
+.mi:disabled .mi-sub{color:#a8aab4}
+.chip-conflict{cursor:pointer}
+.chip-conflict:hover{background:#fbe5d3}
+.badge-status{height:18px;padding:0 5px;border-radius:4px;font-size:12px;font-weight:500;line-height:1;background:#f2f3f5;color:#4a4d58;display:inline-flex;align-items:center;white-space:nowrap;cursor:default;outline:none}
+.badge-status:focus-visible{outline:2px solid #4f63b3;outline-offset:2px}
+.ctl-label{font-size:12px;line-height:16px;font-weight:600;color:#6b6e78;text-transform:uppercase;letter-spacing:.04em}
+.ctl-btn{height:32px;padding:0 12px;border-radius:6px;border:1px solid #d9dadf;background:#fff;font-size:13px;font-weight:500;color:#2b2d36;cursor:pointer;font-family:inherit}
+.ctl-btn:hover{background:#f4f5fa}
+.ctl-day{width:40px;height:32px;border-radius:6px;border:1px solid #d9dadf;background:#fff;font-size:13px;font-weight:500;color:#6b6e78;cursor:pointer;font-family:inherit}
+.ctl-day-on{background:#4f63b3;border-color:#4f63b3;color:#fff}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.badge-status{flex:none}
+.tip-left{left:0;transform:none;animation-name:tipInL}
+.tip-left::after{left:16px}
+@keyframes tipInL{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.cf-plan-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-top:1px solid #e9eaec}
+.cf-plan-row:first-child{border-top:0}
+.cf-cnt{font-size:13px;font-weight:500;color:#4a4d58;white-space:nowrap}
+.cf-cnt-warn{color:#94460d}
+</style>
+</helmet>
+<div style="position: relative; width: 100%; height: 1080px; overflow: hidden; font-family: Inter, system-ui, sans-serif; background: #e9ebef">
+
+  <!-- Prototype controls -->
+  <div style="position: absolute; left: 24px; top: 24px; width: 320px; max-height: calc(100% - 48px); overflow-y: auto; background: #fff; border: 1px solid #e3e4e8; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 2px 8px rgba(20,22,40,.06)">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <div style="font-size: 16px; line-height: 24px; font-weight: 600; color: #2b2d36">Prototype Controls</div>
+      <div class="sub">Not part of the design</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div class="ctl-label">Plan days</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <sc-for list="{{ctlDays}}" as="cd" hint-placeholder-count="7">
+          <button class="{{cd.cls}}" aria-pressed="{{cd.pressed}}" onClick="{{cd.toggle}}">{{cd.k}}</button>
+        </sc-for>
+      </div>
+      <div style="display: flex; gap: 8px">
+        <button class="ctl-btn" onClick="{{setMWF}}">Mon, Wed, Fri</button>
+        <button class="ctl-btn" onClick="{{setAllDays}}">All 7 days</button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div class="ctl-label">Absences</div>
+      <div class="sub">{{absentText}}</div>
+      <div style="display: flex; gap: 8px">
+        <button class="ctl-btn" onClick="{{addAbsence}}">Add Random Absence</button>
+        <button class="ctl-btn" onClick="{{clearAbsence}}">Clear</button>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div class="ctl-label">Skills</div>
+      <div style="display: flex; gap: 4px; padding: 2px; background: #f4f4f6; border: 1px solid #e9eaec; border-radius: 8px">
+        <button class="{{skShortCls}}" onClick="{{setSkShort}}">Short (1-3)</button>
+        <button class="{{skLongCls}}" onClick="{{setSkLong}}">Long (4-7)</button>
+      </div>
+    </div>
+
+    <button class="ctl-btn" style="align-self: flex-start" onClick="{{resetAll}}">Reset Prototype</button>
+  </div>
+
+  <!-- Closed state: result card -->
+  <sc-if value="{{closed}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px">
+      <div style="width: 520px; max-width: 100%; background: #fff; border-radius: 12px; box-shadow: 0 16px 48px rgba(0,0,0,.2); padding: 24px; display: flex; flex-direction: column; gap: 16px">
+        <div style="font-size: 18px; font-weight: 600; line-height: 24px">{{resultTitle}}</div>
+        <sc-if value="{{hasResultItems}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; border: 1px solid #e9eaec; border-radius: 8px">
+            <sc-for list="{{resultItems}}" as="r" hint-placeholder-count="3">
+              <div style="display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-top: 1px solid #e9eaec">
+                <div class="name">{{r.name}}</div>
+                <div class="sub">{{r.text}}</div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{noResultItems}}" hint-placeholder-val="{{ false }}">
+          <div class="sub" style="font-size: 14px; line-height: 20px">Nothing was changed.</div>
+        </sc-if>
+        <div style="display: flex; justify-content: flex-end; gap: 12px">
+          <button class="btn btn-secondary" onClick="{{resetAll}}">Reset Prototype</button>
+          <button class="btn btn-primary" onClick="{{reopen}}">Manage Cleaning Team</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Drawer -->
+  <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+    <div role="dialog" aria-label="Manage Cleaning Team" style="position: absolute; top: 0; right: 0; bottom: 0; width: 720px; max-width: 100%; background: #fff; display: flex; flex-direction: column; box-shadow: -8px 0 32px rgba(0,0,0,.12)">
+
+      <div style="padding: 24px; border-bottom: 1px solid #e9eaec; display: flex; align-items: flex-start; gap: 12px; flex: none">
+        <sc-if value="{{isSub}}" hint-placeholder-val="{{ false }}">
+          <button class="icon-btn" style="width: 32px; height: 32px" aria-label="{{backLabel}}" onClick="{{back}}">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>
+          </button>
+        </sc-if>
+        <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+          <h1 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; color: #2b2d36">Manage Cleaning Team</h1>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; color: #6b6e78">
+            <sc-for list="{{headerParts}}" as="hp" hint-placeholder-count="3">
+              <sc-if value="{{hp.sep}}" hint-placeholder-val="{{ false }}">
+                <span aria-hidden="true" style="width: 1px; height: 16px; background: #d9dadf"></span>
+              </sc-if>
+              <span>{{hp.text}}</span>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+
+      <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 24px 40px; display: flex; flex-direction: column; gap: 24px">
+        <div role="tablist" style="display: flex; gap: 4px; padding: 2px; background: #f4f4f6; border: 1px solid #e9eaec; border-radius: 8px">
+          <button role="tab" class="{{tabCleanersCls}}" aria-selected="{{tabCleanersSel}}" onClick="{{showCleaners}}">Cleaners</button>
+          <button role="tab" class="{{tabSupCls}}" aria-selected="{{tabSupSel}}" onClick="{{showSupervisors}}">Supervisors</button>
+        </div>
+
+        <sc-if value="{{isCleaners}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 16px">
+            <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+              <div style="position: relative; flex: 1 1 320px; min-width: 0">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b6e78" stroke-width="2" stroke-linecap="round" style="position: absolute; left: 12px; top: 8px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+                <label for="search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search for user or skill</label>
+                <input id="search" class="search" type="text" placeholder="Search for user or skill" value="{{search}}" onChange="{{onSearch}}">
+              </div>
+              <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #2b2d36; cursor: pointer">
+                <input type="checkbox" checked="{{availOnly}}" onChange="{{toggleAvail}}" style="width: 18px; height: 18px; margin: 0; accent-color: #4f63b3">
+                Available Only
+              </label>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(50%, max-content); border: 1px solid #e9eaec; border-radius: 8px">
+              <div style="padding: 8px 12px; background: #f4f4f6; border-radius: 8px 0 0 0; font-size: 12px; line-height: 16px; color: #6b6e78">Assigned Cleaners <span class="{{countCls}}">({{workingCount}}/3)</span></div>
+              <div style="padding: 8px 12px; background: #f4f4f6; border-radius: 0 8px 0 0; font-size: 12px; line-height: 16px; color: #6b6e78; white-space: nowrap">Assigned on</div>
+
+              <sc-for list="{{rows}}" as="c" hint-placeholder-count="8">
+                <sc-if value="{{c.isPoolHeader}}" hint-placeholder-val="{{ false }}">
+                  <div style="grid-column: 1 / -1; background: #f4f4f6; border-top: 1px solid #e9eaec; padding: 8px 12px; font-size: 12px; line-height: 16px; color: #6b6e78">Cleaners ({{poolCount}})</div>
+                </sc-if>
+                <sc-if value="{{c.isPerson}}" hint-placeholder-val="{{ true }}">
+                  <div style="display: contents">
+                    <div style="display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; min-width: 0; min-height: 52px; border-top: 1px solid #e9eaec">
+                      <sc-if value="{{c.inTeam}}" hint-placeholder-val="{{ true }}">
+                        <button class="icon-btn" aria-label="{{c.btnLabel}}" onClick="{{c.btnAct}}">
+                          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path></svg>
+                        </button>
+                      </sc-if>
+                      <sc-if value="{{c.inPool}}" hint-placeholder-val="{{ false }}">
+                        <button class="icon-btn" aria-label="{{c.btnLabel}}" disabled="{{c.blocked}}" onClick="{{c.btnAct}}">
+                          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+                        </button>
+                      </sc-if>
+                      <div style="display: flex; flex-direction: column; min-width: 0; flex: 1">
+                        <div style="display: flex; align-items: center; gap: 8px; min-width: 0">
+                          <span class="{{c.nameCls}} ell">{{c.name}}</span>
+                          <sc-if value="{{c.hasBadge}}" hint-placeholder-val="{{ false }}">
+                            <span class="chip-wrap" onMouseEnter="{{c.badgeEnter}}" onMouseLeave="{{c.badgeLeave}}">
+                              <span class="badge-status" tabindex="0" aria-label="{{c.badgeTip}}" onFocus="{{c.badgeEnter}}" onBlur="{{c.badgeLeave}}">{{c.badge}}</span>
+                              <sc-if value="{{c.showBadgeTip}}" hint-placeholder-val="{{ false }}">
+                                <span class="tip" role="tooltip">{{c.badgeTip}}</span>
+                              </sc-if>
+                            </span>
+                          </sc-if>
+                        </div>
+                        <div class="chip-wrap" style="display: flex; min-width: 0" onMouseEnter="{{c.skEnter}}" onMouseLeave="{{c.skLeave}}">
+                          <span class="sub ell">{{c.sub}}</span>
+                          <sc-if value="{{c.showSkTip}}" hint-placeholder-val="{{ false }}">
+                            <span class="tip tip-ml tip-left" role="tooltip">{{c.sub}}</span>
+                          </sc-if>
+                        </div>
+                      </div>
+                    </div>
+                    <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; padding: 8px 12px; border-top: 1px solid #e9eaec">
+                      <sc-for list="{{c.chips}}" as="ch" hint-placeholder-count="3">
+                        <div class="chip-wrap" onMouseEnter="{{ch.enter}}" onMouseLeave="{{ch.leave}}">
+                          <button class="{{ch.cls}}" disabled="{{ch.disabled}}" aria-disabled="{{ch.ariaDis}}" aria-haspopup="menu" aria-expanded="{{ch.expanded}}" aria-label="{{ch.aria}}" onClick="{{ch.click}}" onFocus="{{ch.enter}}" onBlur="{{ch.leave}}">
+                            <sc-if value="{{ch.isConflictIcon}}" hint-placeholder-val="{{ false }}">
+                              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M6 6l12 12"></path></svg>
+                            </sc-if>
+                            <sc-if value="{{ch.isOnetime}}" hint-placeholder-val="{{ false }}">
+                              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4"></path><rect x="13" y="13" width="3" height="3" fill="currentColor" stroke="none"></rect></svg>
+                            </sc-if>
+                            <sc-if value="{{ch.isSkipped}}" hint-placeholder-val="{{ false }}">
+                              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4M10 13l4 4M14 13l-4 4"></path></svg>
+                            </sc-if>
+                            <span class="lbl">{{ch.day}}</span>
+                          </button>
+                          <sc-if value="{{ch.showTip}}" hint-placeholder-val="{{ false }}">
+                            <div class="tip" role="tooltip">{{ch.tip}}</div>
+                          </sc-if>
+                          <sc-if value="{{ch.open}}" hint-placeholder-val="{{ false }}">
+                            <div class="scrim" onClick="{{closeMenu}}"></div>
+                            <div class="menu menu-wide" role="menu">
+                              <sc-if value="{{ch.hasInfo}}" hint-placeholder-val="{{ false }}">
+                                <div class="menu-info">
+                                  <span class="menu-info-k">Conflict</span>
+                                  <span class="cf-title">{{ch.info.line}}</span>
+                                  <sc-if value="{{ch.info.hasLocation}}" hint-placeholder-val="{{ false }}">
+                                    <span class="sub">{{ch.info.location}}</span>
+                                  </sc-if>
+                                </div>
+                              </sc-if>
+                              <sc-for list="{{ch.options}}" as="o" hint-placeholder-count="2">
+                                <button class="mi mi-col" role="menuitem" disabled="{{o.disabled}}" onClick="{{o.act}}">
+                                  <span>{{o.label}}</span>
+                                  <sc-if value="{{o.warn}}" hint-placeholder-val="{{ false }}">
+                                    <span class="mi-sub mi-sub-warn">
+                                      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><path d="M12 4l9 16H3z"></path><path d="M12 10v4M12 17h.01"></path></svg>
+                                      <span>{{o.sub}}</span>
+                                    </span>
+                                  </sc-if>
+                                  <sc-if value="{{o.plainSub}}" hint-placeholder-val="{{ false }}">
+                                    <span class="mi-sub">{{o.sub}}</span>
+                                  </sc-if>
+                                </button>
+                              </sc-for>
+                            </div>
+                          </sc-if>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isSupervisors}}" hint-placeholder-val="{{ false }}">
+          <div style="border: 1px dashed #d9dadf; border-radius: 8px; padding: 32px; text-align: center; font-size: 14px; color: #6b6e78">Supervisors are out of scope for this prototype.</div>
+        </sc-if>
+      </div>
+
+      <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="position: absolute; left: 50%; bottom: 88px; transform: translateX(-50%); background: #1f2027; color: #fff; font-size: 14px; line-height: 20px; padding: 10px 16px; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); white-space: nowrap; z-index: 70">{{toast}}</div>
+      </sc-if>
+
+      <div style="flex: none; border-top: 1px solid #e9eaec; padding: 18px 40px; display: flex; justify-content: flex-end; gap: 16px">
+        <button class="btn btn-secondary" onClick="{{cancel}}">Cancel</button>
+        <button class="btn btn-primary" disabled="{{notDirty}}" onClick="{{update}}">Update Cleaning Team</button>
+      </div>
+
+      <sc-if value="{{hasConfirm}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; inset: 0; background: rgba(17, 20, 33, 0.38); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 80">
+          <div role="alertdialog" aria-label="{{cv.name}}" style="width: 480px; max-width: 100%; background: #fff; border-radius: 12px; box-shadow: 0 16px 48px rgba(0,0,0,.2); display: flex; flex-direction: column">
+            <div style="padding: 24px 24px 0; display: flex; flex-direction: column; gap: 8px">
+              <h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; color: #2b2d36">{{cv.name}}</h2>
+              <p style="margin: 0; font-size: 14px; line-height: 20px; color: #4a4d58">{{cv.body}}</p>
+            </div>
+            <div style="padding: 16px 24px 0; display: flex; flex-direction: column; gap: 8px">
+              <div class="sub" style="font-weight: 500">{{cv.listLabel}}</div>
+              <div style="border: 1px solid #e9eaec; border-radius: 8px">
+                <sc-for list="{{cv.rows}}" as="r" hint-placeholder-count="3">
+                  <div class="cf-plan-row">
+                    <span class="name">{{r.label}}</span>
+                    <span class="{{r.cls}}">{{r.count}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="padding: 24px; display: flex; justify-content: flex-end; gap: 12px">
+              <button class="btn btn-secondary" onClick="{{cv.cancel}}">Cancel</button>
+              <button class="btn btn-primary" onClick="{{cv.confirm}}">Move Cleaner</button>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+var DATE = { Mon: '11/23/26', Tue: '11/24/26', Wed: '11/18/26', Thu: '11/19/26', Fri: '11/20/26', Sat: '11/21/26', Sun: '11/22/26' };
+var FULL = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
+var WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+var SKILL_POOL = ['Equipment', 'Disinfection', 'Carpets', 'Windows', 'Floor care', 'Restrooms', 'Trash removal', 'High dusting', 'Biohazard cleanup', 'Glass surfaces', 'Escalators'];
+var ABSENCES = ['Absent 11/16/26 - 11/20/26', 'Absent 11/17/26 - 11/24/26', 'Absent 11/18/26 - 11/19/26', 'Absent 11/20/26 - 11/27/26', 'Absent 11/14/26 - 11/22/26'];
+var TARGET = 3;
+
+var PEOPLE = {
+  cd: { name: 'Cameron Davis', skills: 'Equipment' },
+  fm: { name: 'Floyd Miles', skills: 'Disinfection, Carpets' },
+  ep: { name: 'Eleanor Pena', skills: 'Carpets' },
+  jc: { name: 'Jane Cooper', skills: 'Equipment' },
+  eh: { name: 'Esther Howard', skills: 'Disinfection, Carpets' },
+  ww: { name: 'William Walker', skills: 'Equipment', absent: 'Absent 11/16/26 - 11/20/26', absentUntil: '11/20/26' },
+  cw: { name: 'Cameron Williamson', skills: 'Equipment, Disinfection, Carpets' },
+  bs: { name: 'Brooklyn Simmons', skills: 'Equipment, Disinfection, Carpets' },
+  re: { name: 'Ralph Edwards', skills: 'Equipment' },
+  kw: { name: 'Kristin Watson', skills: 'Carpets' },
+  dr: { name: 'Darlene Robertson', skills: 'Disinfection' },
+  jj: { name: 'Jacob Jones', skills: 'Disinfection' },
+  ab: { name: 'Annette Black', skills: 'Carpets' },
+  wa: { name: 'Wade Warren', skills: 'Equipment, Carpets' },
+  gh: { name: 'Guy Hawkins', skills: 'Equipment' }
+};
+var ORDER = ['cd', 'fm', 'ep', 'jc', 'eh', 'ww', 'cw', 'bs', 're', 'kw', 'dr', 'jj', 'ab', 'wa', 'gh'];
+ORDER.forEach(function (id, i) {
+  var p = PEOPLE[id];
+  p.shortSkills = p.skills;
+  p.initAbsent = p.absent || null;
+  var n = 4 + (i * 3) % 4;
+  var list = [];
+  for (var k = 0; k < n; k++) list.push(SKILL_POOL[(i * 2 + k * 3) % SKILL_POOL.length]);
+  p.longSkills = list.filter(function (x, j) { return list.indexOf(x) === j; }).join(', ');
+});
+function applyControls(st) {
+  PLANS.main.days = WEEK.filter(function (d) { return st.days.indexOf(d) >= 0; });
+  ORDER.forEach(function (id) {
+    var p = PEOPLE[id];
+    p.skills = st.longSkills ? p.longSkills : p.shortSkills;
+    p.absent = st.absences[id] || null;
+  });
+}
+function initialAbsences() { var a = {}; ORDER.forEach(function (id) { if (PEOPLE[id].initAbsent) a[id] = PEOPLE[id].initAbsent; }); return a; }
+
+// Cleaners are assigned to task plans; a shift instance pulls the cleaners of its task plans.
+// The drawer edits one task plan (PID) of one shift instance. All shifts below overlap in time.
+// canManage: whether the current user (cleaning manager) may change that shift's task plans.
+var PID = 'main';
+var SHIFTS = {
+  mainS: { label: 'Morning', time: '6:00 AM - 2:00 PM', location: 'Super Fancy Hotel', days: ['Mon', 'Wed', 'Fri'], canManage: true },
+  es: { label: 'Early Shift', time: '5:00 AM - 1:00 PM', location: 'Super Fancy Hotel', days: ['Mon', 'Tue'], canManage: true },
+  dn: { label: 'Dawn Shift', time: '4:00 AM - 12:00 PM', location: 'Super Fancy Hotel', days: ['Tue', 'Fri'], canManage: true },
+  dy: { label: 'Day Shift', time: '7:00 AM - 3:00 PM', location: 'Super Fancy Hotel', days: ['Mon', 'Wed', 'Fri'], canManage: true },
+  md: { label: 'Midday Shift', time: '10:00 AM - 6:00 PM', location: 'Super Fancy Hotel', days: ['Mon', 'Wed'], canManage: true }
+};
+var PLANS = {
+  main: { label: 'Baggage claim restrooms', shift: 'mainS', inst: 'Wed', days: ['Mon', 'Wed', 'Fri'], target: 3 },
+  tb: { label: 'Terminal B restrooms', shift: 'es', target: 3 },
+  ga: { label: 'Gates A1-A12', shift: 'es', target: 2 },
+  fc: { label: 'Food court', shift: 'es', target: 2 },
+  cs: { label: 'Curbside', shift: 'dn', target: 2 },
+  cr: { label: 'Car rental', shift: 'dn', target: 2 },
+  dl: { label: 'Delta restrooms', shift: 'dy', target: 2 },
+  pt: { label: 'Public terminal', shift: 'dy', target: 3 },
+  bc: { label: 'Baggage carousel', shift: 'md', target: 2 }
+};
+var OTHER_PLANS = ['tb', 'ga', 'fc', 'cs', 'cr', 'dl', 'pt', 'bc'];
+var OTHER_SHIFTS = ['es', 'dn', 'dy', 'md'];
+// legacy alias used by applyControls
+var SID = 'main';
+
+function m(id, base, ov) { return { id: id, base: base || {}, ov: ov || {} }; }
+function seedTeams() {
+  return {
+    main: [
+      m('cd', { Mon: true, Fri: true }), m('fm'), m('ep', { Mon: true, Wed: true }),
+      m('jc', { Wed: true }), m('eh', { Wed: true }), m('ww', { Mon: true, Fri: true })
+    ],
+    tb: [m('bs', { Mon: true }), m('jj', { Mon: true, Tue: true }), m('ab', { Mon: true, Tue: true })],
+    ga: [m('bs', { Mon: true }), m('jj', { Mon: true })],
+    fc: [m('bs', { Mon: true }), m('ab', { Tue: true })],
+    cs: [m('bs', {}, { Fri: 'onetime' }), m('wa', { Tue: true, Fri: true })],
+    cr: [m('gh', { Fri: true }), m('wa', { Fri: true })],
+    dl: [m('re', { Mon: true, Wed: true, Fri: true })],
+    pt: [m('re', { Mon: true, Wed: true, Fri: true })],
+    bc: [m('gh', { Mon: true, Wed: true })]
+  };
+}
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function ovOf(c, d) { return (c.ov || {})[d] || null; }
+function ownState(c, d) {
+  var b = !!c.base[d];
+  var ov = ovOf(c, d);
+  if (b && ov === 'skip') return 'skipped';
+  if (!b && ov === 'onetime') return 'onetime';
+  return b ? 'assigned' : 'none';
+}
+function works(st) { return st === 'assigned' || st === 'onetime'; }
+function findMember(team, id) { for (var i = 0; i < team.length; i++) { if (team[i].id === id) return team[i]; } return null; }
+function shiftTime(o) { return o.label + ' (' + o.time + ')'; }
+function coverage(team, d) { return team.filter(function (x) { return !PEOPLE[x.id].absent && works(ownState(x, d)); }).length; }
+function plansOf(sid) { return OTHER_PLANS.filter(function (p) { return PLANS[p].shift === sid; }); }
+// Conflict of person pid on weekday d with another shift (all of that shift's task plans), based on the drafts.
+// '3 task plans of Early Shift (5:00 AM - 1:00 PM)': cleaners belong to task plans, never to a shift directly.
+function plansIn(cf) { var n = cf.plans.length; return n + (n === 1 ? ' task plan' : ' task plans') + ' of ' + shiftTime(cf.o); }
+function conflictFor(drafts, pid, d) {
+  for (var i = 0; i < OTHER_SHIFTS.length; i++) {
+    var sid = OTHER_SHIFTS[i];
+    var o = SHIFTS[sid];
+    if (o.days.indexOf(d) < 0) continue;
+    var plans = [], anyWork = false, anyEvery = false, anyOnce = false;
+    plansOf(sid).forEach(function (pl) {
+      var mem = findMember(drafts[pl], pid);
+      if (!mem) return;
+      var st = ownState(mem, d);
+      if (st === 'none') return;
+      plans.push(pl);
+      if (works(st)) anyWork = true;
+      if (mem.base[d]) anyEvery = true;
+      if (st === 'onetime') anyOnce = true;
+    });
+    if (!plans.length) continue;
+    var st = anyEvery ? (anyWork ? 'assigned' : 'skipped') : 'onetime';
+    return { shiftId: sid, o: o, plans: plans, st: st, kind: anyWork ? 'full' : 'partial' };
+  }
+  return null;
+}
+function canon(t) {
+  var x = t.map(function (c) { return [c.id, c.base, c.ov]; });
+  x.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
+  return JSON.stringify(x);
+}
+
+class Component extends DCLogic {
+  constructor() {
+    super(...arguments);
+    var t = seedTeams();
+    this.state = { open: true, tab: 'cleaners', search: '', availOnly: false, drafts: clone(t), saved: clone(t), moves: [], menu: null, tip: null, confirm: null, result: null, days: ['Mon', 'Wed', 'Fri'], longSkills: false, absences: initialAbsences() };
+  }
+
+  // Set this shift's state for pid on day d. If that undoes a pending move, restore the other shift.
+  editMember(pid, d, base, ov) {
+    this.setState(function (s) {
+      var drafts = clone(s.drafts);
+      var moves = s.moves.slice();
+      var c = findMember(drafts[SID], pid);
+      c.base[d] = base;
+      c.ov[d] = ov;
+      if (!works(ownState(c, d))) {
+        moves.slice().reverse().forEach(function (mv) {
+          if (mv.pid !== pid || mv.day !== d) return;
+          mv.prevs.forEach(function (pv) { var om = findMember(drafts[pv.plan], pid); om.base[d] = pv.base; om.ov[d] = pv.ov; });
+        });
+        moves = moves.filter(function (mv) { return mv.pid !== pid || mv.day !== d; });
+      }
+      return { drafts: drafts, moves: moves, menu: null, tip: null };
+    });
+  }
+
+  // Move pid into this task plan on day d; scope 'only' (this date) or 'every'.
+  // The cleaner is taken out of every task plan of the conflicting shift on that day.
+  move(pid, d, scope, sid) {
+    this.setState(function (s) {
+      var drafts = clone(s.drafts);
+      var prevs = [];
+      plansOf(sid).forEach(function (pl) {
+        var om = findMember(drafts[pl], pid);
+        if (!om || ownState(om, d) === 'none') return;
+        prevs.push({ plan: pl, base: !!om.base[d], ov: ovOf(om, d) });
+        if (scope === 'only' && om.base[d]) om.ov[d] = 'skip';
+        else { om.base[d] = false; om.ov[d] = null; }
+      });
+      var c = findMember(drafts[SID], pid);
+      if (scope === 'only') { c.base[d] = false; c.ov[d] = 'onetime'; }
+      else { c.base[d] = true; c.ov[d] = null; }
+      return { drafts: drafts, moves: s.moves.concat([{ pid: pid, day: d, shiftId: sid, scope: scope, prevs: prevs }]), menu: null, tip: null, confirm: null };
+    });
+  }
+
+  removeMember(pid) {
+    this.setState(function (s) {
+      var drafts = clone(s.drafts);
+      s.moves.slice().reverse().forEach(function (mv) {
+        if (mv.pid !== pid) return;
+        mv.prevs.forEach(function (pv) { var om = findMember(drafts[pv.plan], pid); om.base[mv.day] = pv.base; om.ov[mv.day] = pv.ov; });
+      });
+      var moves = s.moves.filter(function (mv) { return mv.pid !== pid; });
+      drafts[SID] = drafts[SID].filter(function (x) { return x.id !== pid; });
+      return { drafts: drafts, moves: moves, menu: null, tip: null };
+    });
+  }
+
+  moveOptions(pid, d, cf) {
+    var self = this;
+    var o = cf.o;
+    var n = cf.plans.length;
+    var plansTxt = n === 1 ? 'this task plan' : 'these task plans';
+    var onlyLabel = 'Assign ' + DATE[d] + ' only';
+    var everyLabel = 'Assign every ' + d + ' from ' + DATE[d];
+    var out = [];
+    if (!o.canManage) {
+      var why = cf.plans.length === 1 ? "You can't manage this task plan" : "You can't manage these task plans";
+      if (cf.kind === 'full') out.push({ label: onlyLabel, sub: why, warn: false, disabled: true, act: function () {} });
+      if (cf.st !== 'onetime') out.push({ label: everyLabel, sub: why, warn: false, disabled: true, act: function () {} });
+      return out;
+    }
+    function ask(scope) { return function () { self.setState({ confirm: { pid: pid, d: d, scope: scope, sid: cf.shiftId }, menu: null, tip: null }); }; }
+    if (cf.kind === 'full') out.push({ label: onlyLabel, sub: 'Will be removed from ' + plansTxt + ' on ' + DATE[d], warn: true, disabled: false, act: ask('only') });
+    if (cf.st !== 'onetime') out.push({ label: everyLabel, sub: 'Will be removed from ' + plansTxt + ' every ' + d + ' from ' + DATE[d], warn: true, disabled: false, act: ask('every') });
+    return out;
+  }
+
+  options(pid, d, st, cf) {
+    return this.optionsRaw(pid, d, st, cf).map(function (o) { o.plainSub = !!o.sub && !o.warn; return o; });
+  }
+
+  optionsRaw(pid, d, st, cf) {
+    var self = this;
+    function opt(label, base, ov) { return { label: label, sub: '', warn: false, disabled: false, act: function () { self.editMember(pid, d, base, ov); } }; }
+    var every = 'every ' + d + ' from ' + DATE[d];
+    var only = DATE[d] + ' only';
+    if (cf && cf.kind === 'full' && !works(st)) return this.moveOptions(pid, d, cf);
+    if (st === 'assigned') return [opt('Skip ' + only, true, 'skip'), opt('Unassign ' + every, false, null)];
+    if (st === 'onetime') return [opt('Unassign ' + DATE[d], false, null)].concat(cf ? this.moveOptions(pid, d, cf).filter(function (x) { return x.label.indexOf('every') >= 0; }) : [opt('Assign ' + every, true, null)]);
+    if (st === 'skipped') return [opt('Undo skip on ' + DATE[d], true, null), opt('Unassign ' + every, false, null)];
+    if (cf && cf.kind === 'partial') return [opt('Assign ' + only, false, 'onetime')].concat(this.moveOptions(pid, d, cf));
+    return [opt('Assign ' + only, false, 'onetime'), opt('Assign ' + every, true, null)];
+  }
+
+  diffShift(sid, prefix) {
+    var team = this.state.drafts[sid], saved = this.state.saved[sid];
+    var days = sid === SID ? PLANS.main.days : SHIFTS[PLANS[sid].shift].days;
+    var out = [];
+    team.forEach(function (c) {
+      var o = findMember(saved, c.id);
+      var lines = [];
+      if (!o) lines.push('Added to team');
+      days.forEach(function (d) {
+        var was = o ? !!o.base[d] : false;
+        var baseChanged = was !== !!c.base[d];
+        if (baseChanged) lines.push((c.base[d] ? 'Assigned every ' : 'Unassigned every ') + d + ' from ' + DATE[d]);
+        var wasOv = o ? ovOf(o, d) : null;
+        var nowOv = ovOf(c, d);
+        if (wasOv !== nowOv && !(baseChanged && !nowOv)) {
+          if (nowOv === 'onetime') lines.push('Assigned ' + DATE[d] + ' only');
+          else if (nowOv === 'skip') lines.push('Skipped ' + DATE[d]);
+          else lines.push(wasOv === 'skip' ? 'Skip on ' + DATE[d] + ' undone' : 'Unassigned ' + DATE[d]);
+        }
+      });
+      if (lines.length) out.push({ name: PEOPLE[c.id].name + prefix, text: lines.join(', ') });
+    });
+    saved.forEach(function (o) {
+      if (!findMember(team, o.id)) out.push({ name: PEOPLE[o.id].name + prefix, text: 'Removed from team' });
+    });
+    return out;
+  }
+
+  chipsFor(pid, member, inPool) {
+    var self = this;
+    var s = this.state;
+    var person = PEOPLE[pid];
+    return PLANS.main.days.map(function (d) {
+      var cf = conflictFor(s.drafts, pid, d);
+      var st = member ? ownState(member, d) : 'none';
+      var blockedDay = !!(cf && cf.kind === 'full' && !works(st));
+      var key = (inPool ? 'p-' : 't-') + pid + '-' + d;
+      var isOpen = s.menu === key;
+      var cls, disabled = false, staticChip = false, tip;
+      if (person.absent) {
+        cls = member && member.base[d] ? 'chip chip-dis-on' : 'chip chip-dis-off';
+        disabled = true; tip = person.absent;
+      } else if (inPool) {
+        if (blockedDay) { cls = 'chip chip-dis-warn'; staticChip = true; tip = 'Assigned to ' + plansIn(cf) + ' at ' + cf.o.location; }
+        else { cls = 'chip chip-dis-off'; disabled = true; tip = ''; }
+      } else if (blockedDay) {
+        cls = 'chip chip-conflict'; tip = 'Assigned to ' + plansIn(cf) + ' at ' + cf.o.location;
+      } else {
+        cls = 'chip chip-' + st;
+        if (st === 'assigned') tip = 'Assigned every ' + d;
+        else if (st === 'onetime') tip = 'Assigned ' + DATE[d] + ' only';
+        else if (st === 'skipped') tip = 'Skipped ' + DATE[d];
+        else tip = 'Not assigned on ' + d;
+      }
+      if (isOpen) cls += ' chip-open';
+      var showInfo = !!(cf && !inPool && (blockedDay || cf.kind === 'partial'));
+      var infoLine = '';
+      if (showInfo) infoLine = (cf.kind === 'partial' ? 'Assigned every ' + d + ' except ' + DATE[d] + ' to ' : (cf.st === 'onetime' ? 'Assigned ' + DATE[d] + ' only to ' : 'Assigned every ' + d + ' to ')) + plansIn(cf);
+      return {
+        day: d,
+        cls: cls,
+        disabled: disabled,
+        ariaDis: staticChip ? 'true' : 'false',
+        isConflictIcon: !inPool && !person.absent && blockedDay,
+        isOnetime: !inPool && !person.absent && !blockedDay && st === 'onetime',
+        isSkipped: !inPool && !person.absent && !blockedDay && st === 'skipped',
+        tip: tip,
+        showTip: !!tip && s.tip === key && !s.menu,
+        open: isOpen,
+        expanded: isOpen ? 'true' : 'false',
+        aria: d + (tip ? ' - ' + tip : ''),
+        hasInfo: showInfo,
+        info: { line: infoLine, hasLocation: showInfo, location: showInfo ? cf.o.location : '' },
+        options: isOpen ? self.options(pid, d, st, cf) : [],
+        enter: function () { if (self.state.tip !== key) self.setState({ tip: key }); },
+        leave: function () { if (self.state.tip === key) self.setState({ tip: null }); },
+        click: function () {
+          if (disabled || staticChip) return;
+          if (self.state.menu === key) self.setState({ menu: null });
+          else self.setState({ menu: key, tip: null });
+        }
+      };
+    });
+  }
+
+  skEnter(key) {
+    var self = this;
+    return function (e) {
+      var el = e && e.currentTarget ? e.currentTarget.querySelector('.ell') : null;
+      if (el && el.scrollWidth <= el.clientWidth) return;
+      if (self.state.tip !== key) self.setState({ tip: key });
+    };
+  }
+
+  skLeave(key) {
+    var self = this;
+    return function () { if (self.state.tip === key) self.setState({ tip: null }); };
+  }
+
+  renderVals() {
+    var self = this;
+    var s = this.state;
+    applyControls(s);
+    var sh = PLANS.main;
+    var shf = SHIFTS[sh.shift];
+    var draft = s.drafts[SID];
+    var q = (s.search || '').trim().toLowerCase();
+    function match(pid) { var p = PEOPLE[pid]; return !q || p.name.toLowerCase().indexOf(q) >= 0 || p.skills.toLowerCase().indexOf(q) >= 0; }
+
+    var working = draft.filter(function (c) { return !PEOPLE[c.id].absent && works(ownState(c, sh.inst)); }).length;
+
+    var rows = [];
+    draft.forEach(function (c) {
+      if (!match(c.id)) return;
+      var p = PEOPLE[c.id];
+      var parts = [];
+      sh.days.forEach(function (d) {
+        var st = ownState(c, d);
+        var mv = s.moves.filter(function (x) { return x.pid === c.id && x.day === d; })[0];
+        if (mv) { return; }
+        if (st === 'onetime') parts.push('Assigned ' + DATE[d] + ' only');
+        if (st === 'skipped') parts.push('Skipped ' + DATE[d] + ' only');
+      });
+      var sub = p.skills, subCls = 'sub', nameCls = 'name';
+      if (p.absent) nameCls = 'name name-muted';
+      var bkey = 'abs-' + c.id;
+      if (!p.absent && ownState(c, sh.inst) === 'skipped') nameCls = 'name name-muted';
+      rows.push({
+        isPerson: true, isPoolHeader: false, inTeam: true, inPool: false, blocked: false,
+        name: p.name, nameCls: nameCls, sub: sub, subCls: subCls,
+        hasBadge: !!p.absent, badge: p.absent ? 'Absent' : '', badgeTip: p.absent || '',
+        showSkTip: s.tip === 'sk-' + c.id,
+        skEnter: self.skEnter('sk-' + c.id),
+        skLeave: self.skLeave('sk-' + c.id),
+        showBadgeTip: s.tip === bkey,
+        badgeEnter: function () { if (self.state.tip !== bkey) self.setState({ tip: bkey }); },
+        badgeLeave: function () { if (self.state.tip === bkey) self.setState({ tip: null }); },
+        chips: self.chipsFor(c.id, c, false),
+        btnLabel: 'Remove ' + p.name + ' from team',
+        btnAct: function () { self.removeMember(c.id); }
+      });
+    });
+
+    var poolIds = ORDER.filter(function (pid) { return !findMember(draft, pid) && !PEOPLE[pid].absent; });
+    rows.push({ isPerson: false, isPoolHeader: true, inTeam: false, inPool: false, blocked: false, name: '', nameCls: '', sub: '', subCls: '', hasBadge: false, badge: '', badgeTip: '', showBadgeTip: false, badgeEnter: function () {}, badgeLeave: function () {}, showSkTip: false, skEnter: function () {}, skLeave: function () {}, chips: [], btnLabel: '', btnAct: function () {} });
+    poolIds.forEach(function (pid) {
+      if (!match(pid)) return;
+      var p = PEOPLE[pid];
+      var cfs = sh.days.map(function (d) { var cf = conflictFor(s.drafts, pid, d); return cf && cf.kind === 'full' ? cf : null; });
+      var nFull = cfs.filter(Boolean).length;
+      if (s.availOnly && nFull) return;
+      var blocked = false;
+      rows.push({
+        isPerson: true, isPoolHeader: false, inTeam: false, inPool: true, blocked: blocked,
+        name: p.name, nameCls: blocked ? 'name name-muted' : 'name', sub: p.skills, subCls: 'sub', hasBadge: false, badge: '', badgeTip: '', showBadgeTip: false, badgeEnter: function () {}, badgeLeave: function () {}, showSkTip: s.tip === 'sk-' + pid, skEnter: self.skEnter('sk-' + pid), skLeave: self.skLeave('sk-' + pid),
+        chips: self.chipsFor(pid, null, true),
+        btnLabel: 'Add ' + p.name + ' to team',
+        btnAct: function () {
+          self.setState(function (st) {
+            var drafts = clone(st.drafts);
+            drafts[SID] = drafts[SID].concat([m(pid)]);
+            return { drafts: drafts, menu: null, tip: null };
+          });
+        }
+      });
+    });
+
+    var headerParts = [{ sep: false, text: sh.label }, { sep: true, text: FULL[sh.inst] + ', ' + DATE[sh.inst] }, { sep: true, text: shf.time }];
+    var dirty = ['main'].concat(OTHER_PLANS).some(function (id) { return canon(s.drafts[id]) !== canon(s.saved[id]); });
+    var cv = { name: '', body: '', listLabel: '', rows: [], confirm: function () {}, cancel: function () {} };
+    if (s.confirm) {
+      var cfm = s.confirm, cso = SHIFTS[cfm.sid], pname = PEOPLE[cfm.pid].name;
+      var rowsPl = plansOf(cfm.sid).filter(function (pl) { var mm = findMember(s.drafts[pl], cfm.pid); return mm && ownState(mm, cfm.d) !== 'none'; });
+      var when = cfm.scope === 'only' ? ' on ' + DATE[cfm.d] : ' every ' + cfm.d + ' from ' + DATE[cfm.d];
+      cv = {
+        name: 'Move ' + pname + ' Here?',
+        body: pname + ' will be assigned to ' + sh.label + when + ' and removed from ' + plansIn({ plans: rowsPl, o: cso }) + ' at ' + cso.location + (cfm.scope === 'only' ? ' on that day.' : ' on those days.'),
+        listLabel: 'Task plans losing this cleaner' + (cfm.scope === 'only' ? ' on ' + DATE[cfm.d] : ' every ' + cfm.d + ' from ' + DATE[cfm.d]),
+        rows: rowsPl.map(function (pl) {
+          var team = s.drafts[pl], mm = findMember(team, cfm.pid);
+          var before = coverage(team, cfm.d), after = before - (works(ownState(mm, cfm.d)) ? 1 : 0);
+          return { label: PLANS[pl].label, count: before + '/' + PLANS[pl].target + ' → ' + after + '/' + PLANS[pl].target, cls: after < PLANS[pl].target ? 'cf-cnt cf-cnt-warn' : 'cf-cnt' };
+        }),
+        confirm: function () { self.move(cfm.pid, cfm.d, cfm.scope, cfm.sid); },
+        cancel: function () { self.setState({ confirm: null }); }
+      };
+    }
+    var resultItems = s.result ? s.result.items : [];
+
+    return {
+      open: s.open,
+      closed: !s.open,
+      hasConfirm: !!s.confirm,
+      cv: cv,
+      isSub: false,
+      backLabel: '',
+      back: function () {},
+      headerParts: headerParts,
+      isCleaners: s.tab === 'cleaners',
+      isSupervisors: s.tab === 'supervisors',
+      tabCleanersCls: s.tab === 'cleaners' ? 'tab tab-on' : 'tab',
+      tabSupCls: s.tab === 'supervisors' ? 'tab tab-on' : 'tab',
+      tabCleanersSel: s.tab === 'cleaners' ? 'true' : 'false',
+      tabSupSel: s.tab === 'supervisors' ? 'true' : 'false',
+      showCleaners: function () { self.setState({ tab: 'cleaners' }); },
+      showSupervisors: function () { self.setState({ tab: 'supervisors', menu: null }); },
+      search: s.search,
+      onSearch: function (e) { self.setState({ search: e.target.value, menu: null }); },
+      availOnly: s.availOnly,
+      toggleAvail: function (e) { self.setState({ availOnly: !!e.target.checked }); },
+      rows: rows,
+      poolCount: poolIds.length,
+      workingCount: working,
+      countCls: working === TARGET ? 'cnt-ok' : 'cnt-warn',
+      closeMenu: function () { self.setState({ menu: null }); },
+      closePop: function () {},
+      notDirty: !dirty,
+      hasToast: false,
+      toast: '',
+      cancel: function () {
+        self.setState(function (st) { return { drafts: clone(st.saved), moves: [], open: false, menu: null, tip: null, confirm: null, result: { title: 'Changes discarded', items: [] } }; });
+      },
+      update: function () {
+        var items = self.diffShift(SID, '');
+        OTHER_PLANS.forEach(function (id) { items = items.concat(self.diffShift(id, ' - ' + PLANS[id].label + ', ' + SHIFTS[PLANS[id].shift].label)); });
+        self.setState(function (st) { return { saved: clone(st.drafts), moves: [], open: false, menu: null, tip: null, result: { title: 'Cleaning team updated', items: items } }; });
+      },
+      reopen: function () { self.setState({ open: true, result: null }); },
+      resetAll: function () {
+        var t = seedTeams();
+        self.setState({ open: true, tab: 'cleaners', search: '', availOnly: false, drafts: clone(t), saved: clone(t), moves: [], menu: null, tip: null, confirm: null, result: null, days: ['Mon', 'Wed', 'Fri'], longSkills: false, absences: initialAbsences() });
+      },
+      gridCols: 'minmax(0, 1fr) minmax(50%, ' + (sh.days.length * 58 + (sh.days.length - 1) * 6 + 24) + 'px)',
+      ctlDays: WEEK.map(function (d) {
+        var on = s.days.indexOf(d) >= 0;
+        return { k: d, cls: on ? 'ctl-day ctl-day-on' : 'ctl-day', pressed: on ? 'true' : 'false',
+          toggle: function () {
+            var cur = self.state.days;
+            if (on && cur.length === 1) return;
+            self.setState({ days: on ? cur.filter(function (x) { return x !== d; }) : cur.concat([d]), menu: null });
+          } };
+      }),
+      setMWF: function () { self.setState({ days: ['Mon', 'Wed', 'Fri'], menu: null }); },
+      setAllDays: function () { self.setState({ days: WEEK.slice(), menu: null }); },
+      absentText: (function () {
+        var names = Object.keys(s.absences).map(function (id) { return PEOPLE[id].name; });
+        return names.length ? 'Absent: ' + names.join(', ') : 'Nobody is absent';
+      })(),
+      addAbsence: function () {
+        var team = self.state.drafts[SID].map(function (x) { return x.id; }).filter(function (id) { return !self.state.absences[id]; });
+        if (!team.length) return;
+        var id = team[Math.floor(Math.random() * team.length)];
+        var a = Object.assign({}, self.state.absences);
+        a[id] = ABSENCES[Math.floor(Math.random() * ABSENCES.length)];
+        self.setState({ absences: a, menu: null });
+      },
+      clearAbsence: function () { self.setState({ absences: {}, menu: null }); },
+      skShortCls: s.longSkills ? 'tab' : 'tab tab-on',
+      skLongCls: s.longSkills ? 'tab tab-on' : 'tab',
+      setSkShort: function () { self.setState({ longSkills: false }); },
+      setSkLong: function () { self.setState({ longSkills: true }); },
+      resultTitle: s.result ? s.result.title : '',
+      resultItems: resultItems,
+      hasResultItems: resultItems.length > 0,
+      noResultItems: !!s.result && resultItems.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>
