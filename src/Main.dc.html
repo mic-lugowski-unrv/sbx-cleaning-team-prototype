@@ -736,7 +736,8 @@ class Component extends DCLogic {
         else tip = 'Not assigned on ' + d;
       }
       if (isOpen) cls += ' chip-open';
-      var showInfo = !!(cf && !inPool && (blockedDay || cf.kind === 'partial'));
+      // The other shift skipped this date: no conflict header, only the every-week option warns (edge case kept simple).
+      var showInfo = !!(cf && !inPool && (blockedDay || (cf.kind === 'partial' && st === 'onetime')));
       var infoLine = '';
       if (showInfo) infoLine = (cf.kind === 'partial' ? 'Assigned every ' + d + ' except ' + DATE[d] + ' to ' : (cf.st === 'onetime' ? 'Assigned ' + DATE[d] + ' only to ' : 'Assigned every ' + d + ' to ')) + plansIn(cf);
       return {
