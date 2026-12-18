@@ -301,7 +301,9 @@ button{font-family:inherit}
                               <sc-if value="{{ch.hasInfo}}" hint-placeholder-val="{{ false }}">
                                 <div class="menu-info">
                                   <span class="menu-info-k">Conflict</span>
-                                  <span class="cf-title">{{ch.info.line}}</span>
+                                  <sc-for list="{{ch.info.lines}}" as="ln" hint-placeholder-count="1">
+                                    <span class="cf-title">{{ln.text}}</span>
+                                  </sc-for>
                                   <sc-if value="{{ch.info.hasLocation}}" hint-placeholder-val="{{ false }}">
                                     <span class="sub">{{ch.info.location}}</span>
                                   </sc-if>
@@ -754,7 +756,7 @@ class Component extends DCLogic {
         expanded: isOpen ? 'true' : 'false',
         aria: d + (tip ? ' - ' + tip : ''),
         hasInfo: showInfo,
-        info: { line: infoLine, hasLocation: showInfo, location: showInfo ? cf.o.location : '' },
+        info: { lines: infoLine ? [{ text: infoLine }] : [], hasLocation: showInfo, location: showInfo ? cf.o.location : '' },
         options: isOpen ? self.options(pid, d, st, cf) : [],
         enter: function () { if (self.state.tip !== key) self.setState({ tip: key }); },
         leave: function () { if (self.state.tip === key) self.setState({ tip: null }); },
@@ -797,15 +799,18 @@ class Component extends DCLogic {
     else cls = 'chip chip-none';
     if (isOpen) cls += ' chip-open';
     var first = conflicts[0];
-    var info = { line: '', hasLocation: false, location: '' };
-    if (first) info = { line: (first.cf.st === 'onetime' ? 'Assigned ' + DATE[first.d] + ' only to ' : 'Assigned every ' + first.d + ' to ') + plansIn(first.cf), hasLocation: true, location: first.cf.o.location };
+    // One line per conflicting day: a bulk assign can clash with several days and several shifts.
+    var locs = [];
+    conflicts.forEach(function (x) { if (locs.indexOf(x.cf.o.location) < 0) locs.push(x.cf.o.location); });
+    var info = { lines: conflicts.map(function (x) { return { text: (x.cf.st === 'onetime' ? DATE[x.d] + ' only: ' : 'Every ' + x.d + ': ') + plansIn(x.cf) }; }), hasLocation: !!first, location: locs.join(', ') };
     function opts() {
       var out = [];
       function opt(label, act, sub, warn) { return { label: label, sub: sub || '', warn: !!warn, plainSub: !!sub && !warn, disabled: false, act: act }; }
       var from = DATE[inst] || DATE[days[0]];
       if (!allEvery) {
         if (pending.length) {
-          var sub = 'Will be removed from all task plans ' + pending.map(function (d) { return 'every ' + d + ' from ' + DATE[d]; }).join(' and ');
+          var whenTxt = pending.map(function (d) { var cf = conflictFor(s.drafts, pid, d); return cf && cf.st === 'onetime' ? 'on ' + DATE[d] : 'every ' + d + ' from ' + DATE[d]; });
+          var sub = 'Will be removed from all task plans ' + (whenTxt.length > 1 ? whenTxt.slice(0, -1).join(', ') + ' and ' + whenTxt[whenTxt.length - 1] : whenTxt[0]);
           out.push(opt('Assign all occurrences from ' + from, function () { self.setState({ confirm: { pid: pid, scope: 'all', days: pending }, menu: null, tip: null }); }, sub, true));
         } else out.push(opt('Assign all occurrences from ' + from, function () { self.assignAll(pid); }));
       }
