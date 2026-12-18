@@ -116,6 +116,13 @@ button{font-family:inherit}
 .cf-plan-row:first-child{border-top:0}
 .cf-cnt{font-size:13px;font-weight:500;color:#4a4d58;white-space:nowrap}
 .cf-cnt-warn{color:#94460d}
+.cf-card{display:flex;align-items:center;gap:16px;padding:8px 16px;min-height:44px;background:#f4f4f6;border:1px solid #e9eaec;border-radius:8px}
+.cf-card-name{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:600;color:#2b2d36;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-meta{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;color:#6b6e78;white-space:nowrap;min-width:40px}
+.cf-meta-warn{color:#94460d}
+.cf-avatars{display:inline-flex;align-items:center;min-width:52px;justify-content:flex-end}
+.cf-avatar{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:#fff;border:1.5px solid #f4f4f6;margin-left:-4px}
+.cf-avatar:first-child{margin-left:0}
 </style>
 </helmet>
 <div style="position: relative; width: 100%; height: 1080px; overflow: hidden; font-family: Inter, system-ui, sans-serif; background: #e9ebef">
@@ -343,31 +350,56 @@ button{font-family:inherit}
         <button class="btn btn-primary" disabled="{{notDirty}}" onClick="{{update}}">Update Cleaning Team</button>
       </div>
 
-      <sc-if value="{{hasConfirm}}" hint-placeholder-val="{{ false }}">
-        <div style="position: absolute; inset: 0; background: rgba(17, 20, 33, 0.38); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 80">
-          <div role="alertdialog" aria-label="{{cv.name}}" style="width: 480px; max-width: 100%; background: #fff; border-radius: 12px; box-shadow: 0 16px 48px rgba(0,0,0,.2); display: flex; flex-direction: column">
-            <div style="padding: 24px 24px 0; display: flex; flex-direction: column; gap: 8px">
-              <h2 style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; color: #2b2d36">{{cv.name}}</h2>
-              <p style="margin: 0; font-size: 14px; line-height: 20px; color: #4a4d58">{{cv.body}}</p>
-            </div>
-            <div style="padding: 16px 24px 0; display: flex; flex-direction: column; gap: 8px">
-              <div class="sub" style="font-weight: 500">{{cv.listLabel}}</div>
-              <div style="border: 1px solid #e9eaec; border-radius: 8px">
-                <sc-for list="{{cv.rows}}" as="r" hint-placeholder-count="3">
-                  <div class="cf-plan-row">
-                    <span class="name">{{r.label}}</span>
-                    <span class="{{r.cls}}">{{r.count}}</span>
-                  </div>
-                </sc-for>
-              </div>
-            </div>
-            <div style="padding: 24px; display: flex; justify-content: flex-end; gap: 12px">
-              <button class="btn btn-secondary" onClick="{{cv.cancel}}">Cancel</button>
-              <button class="btn btn-primary" onClick="{{cv.confirm}}">Move Cleaner</button>
-            </div>
-          </div>
+    </div>
+  </sc-if>
+
+  <!-- Move confirmation -->
+  <sc-if value="{{hasConfirm}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(17, 20, 33, 0.38); display: flex; align-items: center; justify-content: center; padding: 24px; z-index: 80">
+      <div role="alertdialog" aria-label="{{cv.name}}" style="width: 600px; max-width: 100%; max-height: 100%; background: #fff; border-radius: 12px; box-shadow: 0 16px 48px rgba(0,0,0,.2); display: flex; flex-direction: column">
+        <div style="padding: 24px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #e9eaec; flex: none">
+          <h2 style="margin: 0; flex: 1; font-size: 18px; line-height: 24px; font-weight: 600; color: #2b2d36">{{cv.name}}</h2>
+          <button class="icon-btn" style="width: 32px; height: 32px" aria-label="Close" onClick="{{cv.cancel}}">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
         </div>
-      </sc-if>
+        <div style="padding: 24px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0">
+          <p style="margin: 0; font-size: 14px; line-height: 20px; color: #4a4d58">{{cv.body}}</p>
+          <div style="height: 1px; background: #e9eaec; flex: none"></div>
+          <sc-for list="{{cv.groups}}" as="g" hint-placeholder-count="2">
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 16px; line-height: 24px; font-weight: 600; color: #2b2d36">
+                <span>{{g.day}}</span>
+                <span aria-hidden="true" style="width: 1px; height: 20px; background: #d9dadf"></span>
+                <span>{{g.shift}}</span>
+              </div>
+              <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
+                <div class="cf-card">
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b6e78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg>
+                  <span class="cf-card-name">{{r.label}}</span>
+                  <span class="cf-meta" title="Tasks">
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path></svg>
+                    <span>{{r.tasks}}</span>
+                  </span>
+                  <span class="{{r.cntCls}}" title="Cleaners after the move">
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"></path></svg>
+                    <span>{{r.count}}</span>
+                  </span>
+                  <span class="cf-avatars">
+                    <sc-for list="{{r.avatars}}" as="a" hint-placeholder-count="2">
+                      <span class="cf-avatar" style="{{a.style}}" title="{{a.name}}">{{a.ini}}</span>
+                    </sc-for>
+                  </span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+        <div style="padding: 24px; display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid #e9eaec; flex: none">
+          <button class="btn btn-secondary" onClick="{{cv.cancel}}">Cancel</button>
+          <button class="btn btn-primary" onClick="{{cv.confirm}}">Move Here</button>
+        </div>
+      </div>
     </div>
   </sc-if>
 </div>
@@ -430,14 +462,14 @@ var SHIFTS = {
 };
 var PLANS = {
   main: { label: 'Baggage claim restrooms', shift: 'mainS', inst: 'Wed', days: ['Mon', 'Wed', 'Fri'], target: 3 },
-  tb: { label: 'Terminal B restrooms', shift: 'es', target: 3 },
-  ga: { label: 'Gates A1-A12', shift: 'es', target: 2 },
-  fc: { label: 'Food court', shift: 'es', target: 2 },
-  cs: { label: 'Curbside', shift: 'dn', target: 2 },
-  cr: { label: 'Car rental', shift: 'dn', target: 2 },
-  dl: { label: 'Delta restrooms', shift: 'dy', target: 2 },
-  pt: { label: 'Public terminal', shift: 'dy', target: 3 },
-  bc: { label: 'Baggage carousel', shift: 'md', target: 2 }
+  tb: { label: 'Terminal B restrooms', shift: 'es', target: 3, tasks: 7 },
+  ga: { label: 'Gates A1-A12', shift: 'es', target: 2, tasks: 5 },
+  fc: { label: 'Food court', shift: 'es', target: 2, tasks: 6 },
+  cs: { label: 'Curbside', shift: 'dn', target: 2, tasks: 4 },
+  cr: { label: 'Car rental', shift: 'dn', target: 2, tasks: 3 },
+  dl: { label: 'Delta restrooms', shift: 'dy', target: 2, tasks: 6 },
+  pt: { label: 'Public terminal', shift: 'dy', target: 3, tasks: 8 },
+  bc: { label: 'Baggage carousel', shift: 'md', target: 2, tasks: 5 }
 };
 var OTHER_PLANS = ['tb', 'ga', 'fc', 'cs', 'cr', 'dl', 'pt', 'bc'];
 var OTHER_SHIFTS = ['es', 'dn', 'dy', 'md'];
@@ -513,6 +545,18 @@ function applyMove(drafts, pid, d, scope, sid) {
   if (scope === 'only') { c.base[d] = false; c.ov[d] = 'onetime'; }
   else { c.base[d] = true; c.ov[d] = null; }
   return { pid: pid, day: d, shiftId: sid, scope: scope, prevs: prevs };
+}
+var AVATAR_BG = ['#a6b4e6', '#b268c4', '#5aa469', '#d9973a', '#5b8fd1', '#cf6b6b', '#7a7fd6', '#3f9e98'];
+function avatarOf(pid) {
+  var p = PEOPLE[pid], ini = p.name.split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2);
+  return { ini: ini, name: p.name, style: 'background: ' + AVATAR_BG[ORDER.indexOf(pid) % AVATAR_BG.length] };
+}
+// One card per task plan losing pid on day d: tasks, cleaners left after the move, their avatars.
+function lossCard(drafts, pl, pid, d) {
+  var team = drafts[pl];
+  var left = team.filter(function (x) { return x.id !== pid && !PEOPLE[x.id].absent && works(ownState(x, d)); });
+  var tgt = PLANS[pl].target;
+  return { label: PLANS[pl].label, tasks: PLANS[pl].tasks || 0, count: left.length + '/' + tgt, cntCls: left.length < tgt ? 'cf-meta cf-meta-warn' : 'cf-meta', avatars: left.map(function (x) { return avatarOf(x.id); }) };
 }
 function canon(t) {
   var x = t.map(function (c) { return [c.id, c.base, c.ov]; });
@@ -863,42 +907,23 @@ class Component extends DCLogic {
 
     var headerParts = [{ sep: false, text: sh.label }, { sep: true, text: FULL[sh.inst] + ', ' + DATE[sh.inst] }, { sep: true, text: shf.time }];
     var dirty = ['main'].concat(OTHER_PLANS).some(function (id) { return canon(s.drafts[id]) !== canon(s.saved[id]); });
-    var cv = { name: '', body: '', listLabel: '', rows: [], confirm: function () {}, cancel: function () {} };
-    if (s.confirm && s.confirm.scope === 'all') {
-      var ca = s.confirm, pn = PEOPLE[ca.pid].name, multi = ca.days.length > 1, parts = [], arows = [];
-      ca.days.forEach(function (d) {
-        var cf = conflictFor(s.drafts, ca.pid, d);
+    var cv = { name: '', body: '', groups: [], confirm: function () {}, cancel: function () {} };
+    if (s.confirm) {
+      var cfm = s.confirm, pname = PEOPLE[cfm.pid].name, groups = [], total = 0;
+      var cdays = cfm.scope === 'all' ? cfm.days : [cfm.d];
+      cdays.forEach(function (d) {
+        var cf = conflictFor(s.drafts, cfm.pid, d);
         if (!cf) return;
-        parts.push(plansIn(cf) + ' every ' + d);
-        cf.plans.forEach(function (pl) {
-          var team = s.drafts[pl], mm = findMember(team, ca.pid);
-          var before = coverage(team, d), after = before - (works(ownState(mm, d)) ? 1 : 0);
-          arows.push({ label: (multi ? d + ' - ' : '') + PLANS[pl].label, count: before + '/' + PLANS[pl].target + ' → ' + after + '/' + PLANS[pl].target, cls: after < PLANS[pl].target ? 'cf-cnt cf-cnt-warn' : 'cf-cnt' });
-        });
+        var rws = cf.plans.map(function (pl) { return lossCard(s.drafts, pl, cfm.pid, d); });
+        total += rws.length;
+        groups.push({ day: FULL[d], shift: shiftTime(cf.o), rows: rws });
       });
-      var fromA = DATE[sh.inst];
-      cv = {
-        name: 'Move ' + pn + ' Here?',
-        body: pn + ' will be assigned to ' + sh.label + ' on all occurrences from ' + fromA + ' and removed from ' + parts.join(' and ') + '.',
-        listLabel: 'Task plans losing this cleaner ' + ca.days.map(function (d) { return 'every ' + d + ' from ' + DATE[d]; }).join(' and '),
-        rows: arows,
-        confirm: function () { self.assignAll(ca.pid); },
-        cancel: function () { self.setState({ confirm: null }); }
-      };
-    } else if (s.confirm) {
-      var cfm = s.confirm, cso = SHIFTS[cfm.sid], pname = PEOPLE[cfm.pid].name;
-      var rowsPl = plansOf(cfm.sid).filter(function (pl) { var mm = findMember(s.drafts[pl], cfm.pid); return mm && ownState(mm, cfm.d) !== 'none'; });
-      var when = cfm.scope === 'only' ? ' on ' + DATE[cfm.d] : ' every ' + cfm.d + ' from ' + DATE[cfm.d];
+      var when = cfm.scope === 'all' ? ' on all occurrences from ' + DATE[sh.inst] : (cfm.scope === 'only' ? ' on ' + DATE[cfm.d] : ' every ' + FULL[cfm.d] + ' from ' + DATE[cfm.d]);
       cv = {
         name: 'Move ' + pname + ' Here?',
-        body: pname + ' will be assigned to ' + sh.label + when + ' and removed from ' + plansIn({ plans: rowsPl, o: cso }) + ' at ' + cso.location + (cfm.scope === 'only' ? ' on that day.' : ' on those days.'),
-        listLabel: 'Task plans losing this cleaner' + (cfm.scope === 'only' ? ' on ' + DATE[cfm.d] : ' every ' + cfm.d + ' from ' + DATE[cfm.d]),
-        rows: rowsPl.map(function (pl) {
-          var team = s.drafts[pl], mm = findMember(team, cfm.pid);
-          var before = coverage(team, cfm.d), after = before - (works(ownState(mm, cfm.d)) ? 1 : 0);
-          return { label: PLANS[pl].label, count: before + '/' + PLANS[pl].target + ' → ' + after + '/' + PLANS[pl].target, cls: after < PLANS[pl].target ? 'cf-cnt cf-cnt-warn' : 'cf-cnt' };
-        }),
-        confirm: function () { self.move(cfm.pid, cfm.d, cfm.scope, cfm.sid); },
+        body: pname + ' will be assigned to ' + sh.label + when + ' and removed from ' + total + (total === 1 ? ' task plan:' : ' task plans:'),
+        groups: groups,
+        confirm: cfm.scope === 'all' ? function () { self.assignAll(cfm.pid); } : function () { self.move(cfm.pid, cfm.d, cfm.scope, cfm.sid); },
         cancel: function () { self.setState({ confirm: null }); }
       };
     }
