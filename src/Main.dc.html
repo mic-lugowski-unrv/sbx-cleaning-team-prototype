@@ -33,6 +33,7 @@ button{font-family:inherit}
 .chip-dis-on{background:#f5f6fc;border-color:#c3c9ea;color:#a3abda;cursor:default}
 .chip-dis-off{background:#f6f6f8;border-color:#f6f6f8;color:#c4c6cc;cursor:default}
 .chip-open{box-shadow:0 0 0 3px rgba(83,97,173,.2)}
+.chip-sep{width:1px;height:20px;background:#d9dadf;flex:none;margin:0 2px}
 .chip-conflict{background:#fdf1e7;border:1px solid #f1c9a8;color:#94460d;cursor:default}
 .day-tag{width:44px;height:24px;border-radius:12px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .day-free{background:#ebedfa;border:1px solid #5361ad;color:#3a4796}
@@ -315,6 +316,9 @@ button{font-family:inherit}
                             </div>
                           </sc-if>
                         </div>
+                        <sc-if value="{{ch.sepAfter}}" hint-placeholder-val="{{ false }}">
+                          <span class="chip-sep" aria-hidden="true"></span>
+                        </sc-if>
                       </sc-for>
                     </div>
                   </div>
@@ -495,6 +499,20 @@ function conflictFor(drafts, pid, d) {
   }
   return null;
 }
+function applyMove(drafts, pid, d, scope, sid) {
+  var prevs = [];
+  plansOf(sid).forEach(function (pl) {
+    var om = findMember(drafts[pl], pid);
+    if (!om || ownState(om, d) === 'none') return;
+    prevs.push({ plan: pl, base: !!om.base[d], ov: ovOf(om, d) });
+    if (scope === 'only' && om.base[d]) om.ov[d] = 'skip';
+    else { om.base[d] = false; om.ov[d] = null; }
+  });
+  var c = findMember(drafts[SID], pid);
+  if (scope === 'only') { c.base[d] = false; c.ov[d] = 'onetime'; }
+  else { c.base[d] = true; c.ov[d] = null; }
+  return { pid: pid, day: d, shiftId: sid, scope: scope, prevs: prevs };
+}
 function canon(t) {
   var x = t.map(function (c) { return [c.id, c.base, c.ov]; });
   x.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
@@ -532,18 +550,37 @@ class Component extends DCLogic {
   move(pid, d, scope, sid) {
     this.setState(function (s) {
       var drafts = clone(s.drafts);
-      var prevs = [];
-      plansOf(sid).forEach(function (pl) {
-        var om = findMember(drafts[pl], pid);
-        if (!om || ownState(om, d) === 'none') return;
-        prevs.push({ plan: pl, base: !!om.base[d], ov: ovOf(om, d) });
-        if (scope === 'only' && om.base[d]) om.ov[d] = 'skip';
-        else { om.base[d] = false; om.ov[d] = null; }
-      });
+      var mv = applyMove(drafts, pid, d, scope, sid);
+      return { drafts: drafts, moves: s.moves.concat([mv]), menu: null, tip: null, confirm: null };
+    });
+  }
+
+  // All chip: assign every plan day from its date; days with a conflict move the cleaner from the other shift.
+  assignAll(pid) {
+    this.setState(function (s) {
+      var drafts = clone(s.drafts);
+      var moves = s.moves.slice();
       var c = findMember(drafts[SID], pid);
-      if (scope === 'only') { c.base[d] = false; c.ov[d] = 'onetime'; }
-      else { c.base[d] = true; c.ov[d] = null; }
-      return { drafts: drafts, moves: s.moves.concat([{ pid: pid, day: d, shiftId: sid, scope: scope, prevs: prevs }]), menu: null, tip: null, confirm: null };
+      PLANS.main.days.forEach(function (d) {
+        var cf = conflictFor(drafts, pid, d);
+        if (cf && !c.base[d]) { moves.push(applyMove(drafts, pid, d, 'every', cf.shiftId)); return; }
+        c.base[d] = true; c.ov[d] = null;
+      });
+      return { drafts: drafts, moves: moves, menu: null, tip: null, confirm: null };
+    });
+  }
+
+  // All chip: unassign every plan day from its date; pending moves for those days are undone.
+  unassignAll(pid) {
+    this.setState(function (s) {
+      var drafts = clone(s.drafts);
+      var c = findMember(drafts[SID], pid);
+      s.moves.slice().reverse().forEach(function (mv) {
+        if (mv.pid !== pid) return;
+        mv.prevs.forEach(function (pv) { var om = findMember(drafts[pv.plan], pid); om.base[mv.day] = pv.base; om.ov[mv.day] = pv.ov; });
+      });
+      PLANS.main.days.forEach(function (d) { c.base[d] = false; c.ov[d] = null; });
+      return { drafts: drafts, moves: s.moves.filter(function (mv) { return mv.pid !== pid; }), menu: null, tip: null };
     });
   }
 
@@ -564,7 +601,7 @@ class Component extends DCLogic {
     var self = this;
     var o = cf.o;
     var n = cf.plans.length;
-    var plansTxt = n === 1 ? 'this task plan' : 'these task plans';
+    var plansTxt = 'all task plans';
     var onlyLabel = 'Assign ' + DATE[d] + ' only';
     var everyLabel = 'Assign every ' + d + ' from ' + DATE[d];
     var out = [];
@@ -629,7 +666,7 @@ class Component extends DCLogic {
     var self = this;
     var s = this.state;
     var person = PEOPLE[pid];
-    return PLANS.main.days.map(function (d) {
+    var dayChips = PLANS.main.days.map(function (d) {
       var cf = conflictFor(s.drafts, pid, d);
       var st = member ? ownState(member, d) : 'none';
       var blockedDay = !!(cf && cf.kind === 'full' && !works(st));
@@ -677,9 +714,77 @@ class Component extends DCLogic {
           if (disabled || staticChip) return;
           if (self.state.menu === key) self.setState({ menu: null });
           else self.setState({ menu: key, tip: null });
-        }
+        },
+        sepAfter: false
       };
     });
+    if (inPool || !member) return dayChips;
+    return [this.allChip(pid, member)].concat(dayChips);
+  }
+
+  // The All chip: acts on this shift instance's date only, or on all occurrences of every plan day.
+  allChip(pid, member) {
+    var self = this;
+    var s = this.state;
+    var person = PEOPLE[pid];
+    var days = PLANS.main.days;
+    var inst = PLANS.main.inst;
+    var key = 't-' + pid + '-All';
+    var isOpen = s.menu === key;
+    var sts = days.map(function (d) { return ownState(member, d); });
+    var allEvery = days.length > 0 && sts.every(function (st) { return st === 'assigned'; });
+    var anyOn = days.some(function (d) { return !!member.base[d] || ownState(member, d) === 'onetime'; });
+    var conflicts = [];
+    days.forEach(function (d, i) {
+      var cf = conflictFor(s.drafts, pid, d);
+      if (cf && cf.kind === 'full' && !works(sts[i])) conflicts.push({ d: d, cf: cf });
+    });
+    var pending = days.filter(function (d) { var cf = conflictFor(s.drafts, pid, d); return cf && !member.base[d]; });
+    var cls, tip, disabled = false;
+    if (person.absent) { cls = allEvery ? 'chip chip-dis-on' : 'chip chip-dis-off'; disabled = true; tip = person.absent; }
+    else if (conflicts.length) {
+      cls = 'chip chip-conflict';
+      tip = conflicts.map(function (x) { return 'Assigned to ' + plansIn(x.cf) + ' at ' + x.cf.o.location + ' on ' + x.d; }).join('; ');
+    } else if (allEvery) { cls = 'chip chip-assigned'; tip = 'Assigned every ' + days.join(', '); }
+    else { cls = 'chip chip-none'; tip = anyOn ? 'Assigned on some days' : 'Not assigned on any day'; }
+    if (isOpen) cls += ' chip-open';
+    var first = conflicts[0];
+    var info = { line: '', hasLocation: false, location: '' };
+    if (first) info = { line: (first.cf.st === 'onetime' ? 'Assigned ' + DATE[first.d] + ' only to ' : 'Assigned every ' + first.d + ' to ') + plansIn(first.cf), hasLocation: true, location: first.cf.o.location };
+    function opts() {
+      var out = [];
+      function opt(label, act, sub, warn) { return { label: label, sub: sub || '', warn: !!warn, plainSub: !!sub && !warn, disabled: false, act: act }; }
+      if (days.indexOf(inst) >= 0) {
+        var st = ownState(member, inst);
+        var cfI = conflictFor(s.drafts, pid, inst);
+        if (cfI && cfI.kind === 'full' && !works(st)) out = out.concat(self.moveOptions(pid, inst, cfI).filter(function (o) { return o.label.indexOf(' only') >= 0; }).map(function (o) { o.plainSub = false; return o; }));
+        else if (st === 'none') out.push(opt('Assign ' + DATE[inst] + ' only', function () { self.editMember(pid, inst, false, 'onetime'); }));
+        else if (st === 'skipped') out.push(opt('Assign ' + DATE[inst] + ' only', function () { self.editMember(pid, inst, true, null); }));
+        else if (st === 'onetime') out.push(opt('Unassign ' + DATE[inst], function () { self.editMember(pid, inst, false, null); }));
+        else out.push(opt('Skip ' + DATE[inst] + ' only', function () { self.editMember(pid, inst, true, 'skip'); }));
+      }
+      var from = DATE[inst] || DATE[days[0]];
+      if (!allEvery) {
+        if (pending.length) {
+          var sub = 'Will be removed from all task plans ' + pending.map(function (d) { return 'every ' + d + ' from ' + DATE[d]; }).join(' and ');
+          out.push(opt('Assign all occurrences from ' + from, function () { self.setState({ confirm: { pid: pid, scope: 'all', days: pending }, menu: null, tip: null }); }, sub, true));
+        } else out.push(opt('Assign all occurrences from ' + from, function () { self.assignAll(pid); }));
+      }
+      if (anyOn) out.push(opt('Unassign all occurrences from ' + from, function () { self.unassignAll(pid); }));
+      return out;
+    }
+    return {
+      day: 'All', cls: cls, disabled: disabled, ariaDis: 'false',
+      isConflictIcon: !person.absent && conflicts.length > 0, isOnetime: false, isSkipped: false,
+      tip: tip, showTip: !!tip && s.tip === key && !s.menu,
+      open: isOpen, expanded: isOpen ? 'true' : 'false', aria: 'All days' + (tip ? ' - ' + tip : ''),
+      hasInfo: !!first, info: info,
+      options: isOpen ? opts() : [],
+      enter: function () { if (self.state.tip !== key) self.setState({ tip: key }); },
+      leave: function () { if (self.state.tip === key) self.setState({ tip: null }); },
+      click: function () { if (disabled) return; if (self.state.menu === key) self.setState({ menu: null }); else self.setState({ menu: key, tip: null }); },
+      sepAfter: true
+    };
   }
 
   skEnter(key) {
@@ -767,7 +872,28 @@ class Component extends DCLogic {
     var headerParts = [{ sep: false, text: sh.label }, { sep: true, text: FULL[sh.inst] + ', ' + DATE[sh.inst] }, { sep: true, text: shf.time }];
     var dirty = ['main'].concat(OTHER_PLANS).some(function (id) { return canon(s.drafts[id]) !== canon(s.saved[id]); });
     var cv = { name: '', body: '', listLabel: '', rows: [], confirm: function () {}, cancel: function () {} };
-    if (s.confirm) {
+    if (s.confirm && s.confirm.scope === 'all') {
+      var ca = s.confirm, pn = PEOPLE[ca.pid].name, multi = ca.days.length > 1, parts = [], arows = [];
+      ca.days.forEach(function (d) {
+        var cf = conflictFor(s.drafts, ca.pid, d);
+        if (!cf) return;
+        parts.push(plansIn(cf) + ' every ' + d);
+        cf.plans.forEach(function (pl) {
+          var team = s.drafts[pl], mm = findMember(team, ca.pid);
+          var before = coverage(team, d), after = before - (works(ownState(mm, d)) ? 1 : 0);
+          arows.push({ label: (multi ? d + ' - ' : '') + PLANS[pl].label, count: before + '/' + PLANS[pl].target + ' → ' + after + '/' + PLANS[pl].target, cls: after < PLANS[pl].target ? 'cf-cnt cf-cnt-warn' : 'cf-cnt' });
+        });
+      });
+      var fromA = DATE[sh.inst];
+      cv = {
+        name: 'Move ' + pn + ' Here?',
+        body: pn + ' will be assigned to ' + sh.label + ' on all occurrences from ' + fromA + ' and removed from ' + parts.join(' and ') + '.',
+        listLabel: 'Task plans losing this cleaner ' + ca.days.map(function (d) { return 'every ' + d + ' from ' + DATE[d]; }).join(' and '),
+        rows: arows,
+        confirm: function () { self.assignAll(ca.pid); },
+        cancel: function () { self.setState({ confirm: null }); }
+      };
+    } else if (s.confirm) {
       var cfm = s.confirm, cso = SHIFTS[cfm.sid], pname = PEOPLE[cfm.pid].name;
       var rowsPl = plansOf(cfm.sid).filter(function (pl) { var mm = findMember(s.drafts[pl], cfm.pid); return mm && ownState(mm, cfm.d) !== 'none'; });
       var when = cfm.scope === 'only' ? ' on ' + DATE[cfm.d] : ' every ' + cfm.d + ' from ' + DATE[cfm.d];
