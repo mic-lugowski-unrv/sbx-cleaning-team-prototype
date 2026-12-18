@@ -30,6 +30,7 @@ button{font-family:inherit}
 .chip-skipped{background:#f5f6fc;border:1px dashed #9ea7d8;color:#6f7ab8}
 .chip-skipped:hover{background:#eceef9}
 .chip-skipped .lbl{text-decoration:line-through}
+.chip-all-skip .lbl{text-decoration:none}
 .chip-dis-on{background:#f5f6fc;border-color:#c3c9ea;color:#a3abda;cursor:default}
 .chip-dis-off{background:#f6f6f8;border-color:#f6f6f8;color:#c4c6cc;cursor:default}
 .chip-open{box-shadow:0 0 0 3px rgba(83,97,173,.2)}
@@ -722,7 +723,7 @@ class Component extends DCLogic {
     return [this.allChip(pid, member)].concat(dayChips);
   }
 
-  // The All chip: acts on this shift instance's date only, or on all occurrences of every plan day.
+  // The All chip: a bulk action on all future occurrences of every plan day (never a single date).
   allChip(pid, member) {
     var self = this;
     var s = this.state;
@@ -740,13 +741,13 @@ class Component extends DCLogic {
       if (cf && cf.kind === 'full' && !works(sts[i])) conflicts.push({ d: d, cf: cf });
     });
     var pending = days.filter(function (d) { var cf = conflictFor(s.drafts, pid, d); return cf && !member.base[d]; });
-    var cls, tip, disabled = false;
-    if (person.absent) { cls = allEvery ? 'chip chip-dis-on' : 'chip chip-dis-off'; disabled = true; tip = person.absent; }
-    else if (conflicts.length) {
-      cls = 'chip chip-conflict';
-      tip = conflicts.map(function (x) { return 'Assigned to ' + plansIn(x.cf) + ' at ' + x.cf.o.location + ' on ' + x.d; }).join('; ');
-    } else if (allEvery) { cls = 'chip chip-assigned'; tip = 'Assigned every ' + days.join(', '); }
-    else { cls = 'chip chip-none'; tip = anyOn ? 'Assigned on some days' : 'Not assigned on any day'; }
+    var anySkipped = sts.some(function (st) { return st === 'skipped'; });
+    var cls, disabled = false, tip = 'Bulk action for all days';
+    if (person.absent) { cls = allEvery ? 'chip chip-dis-on' : 'chip chip-dis-off'; disabled = true; }
+    else if (conflicts.length) cls = 'chip chip-conflict';
+    else if (anySkipped) cls = 'chip chip-skipped chip-all-skip';
+    else if (allEvery) cls = 'chip chip-assigned';
+    else cls = 'chip chip-none';
     if (isOpen) cls += ' chip-open';
     var first = conflicts[0];
     var info = { line: '', hasLocation: false, location: '' };
@@ -754,15 +755,6 @@ class Component extends DCLogic {
     function opts() {
       var out = [];
       function opt(label, act, sub, warn) { return { label: label, sub: sub || '', warn: !!warn, plainSub: !!sub && !warn, disabled: false, act: act }; }
-      if (days.indexOf(inst) >= 0) {
-        var st = ownState(member, inst);
-        var cfI = conflictFor(s.drafts, pid, inst);
-        if (cfI && cfI.kind === 'full' && !works(st)) out = out.concat(self.moveOptions(pid, inst, cfI).filter(function (o) { return o.label.indexOf(' only') >= 0; }).map(function (o) { o.plainSub = false; return o; }));
-        else if (st === 'none') out.push(opt('Assign ' + DATE[inst] + ' only', function () { self.editMember(pid, inst, false, 'onetime'); }));
-        else if (st === 'skipped') out.push(opt('Assign ' + DATE[inst] + ' only', function () { self.editMember(pid, inst, true, null); }));
-        else if (st === 'onetime') out.push(opt('Unassign ' + DATE[inst], function () { self.editMember(pid, inst, false, null); }));
-        else out.push(opt('Skip ' + DATE[inst] + ' only', function () { self.editMember(pid, inst, true, 'skip'); }));
-      }
       var from = DATE[inst] || DATE[days[0]];
       if (!allEvery) {
         if (pending.length) {
