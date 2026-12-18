@@ -489,7 +489,7 @@ function seedTeams() {
     tb: [m('bs', { Mon: true }), m('jj', { Mon: true, Tue: true }), m('ab', { Mon: true, Tue: true })],
     ga: [m('bs', { Mon: true }), m('jj', { Mon: true })],
     fc: [m('bs', { Mon: true }), m('ab', { Tue: true })],
-    cs: [m('bs', {}, { Fri: 'onetime' }), m('wa', { Tue: true, Fri: true })],
+    cs: [m('bs', { Fri: true }), m('wa', { Tue: true, Fri: true })],
     cr: [m('gh', { Fri: true }), m('wa', { Fri: true })],
     dl: [m('re', { Mon: true, Wed: true, Fri: true })],
     pt: [m('re', { Mon: true, Wed: true, Fri: true })],
@@ -803,14 +803,14 @@ class Component extends DCLogic {
     // One line per conflicting day: a bulk assign can clash with several days and several shifts.
     var locs = [];
     conflicts.forEach(function (x) { if (locs.indexOf(x.cf.o.location) < 0) locs.push(x.cf.o.location); });
-    var info = { lines: conflicts.map(function (x) { return { text: (x.cf.st === 'onetime' ? DATE[x.d] + ' only: ' : 'Every ' + x.d + ': ') + plansIn(x.cf) }; }), hasLocation: !!first, location: locs.join(', ') };
+    var info = { lines: conflicts.map(function (x) { return { text: (x.cf.st === 'onetime' ? x.d + ' ' + DATE[x.d] + ' only: ' : 'Every ' + x.d + ': ') + plansIn(x.cf) }; }), hasLocation: !!first, location: locs.join(', ') };
     function opts() {
       var out = [];
       function opt(label, act, sub, warn) { return { label: label, sub: sub || '', warn: !!warn, plainSub: !!sub && !warn, disabled: false, act: act }; }
       var from = DATE[inst] || DATE[days[0]];
       if (!allEvery) {
         if (pending.length) {
-          var whenTxt = pending.map(function (d) { var cf = conflictFor(s.drafts, pid, d); return cf && cf.st === 'onetime' ? 'on ' + DATE[d] : 'every ' + d + ' from ' + DATE[d]; });
+          var whenTxt = pending.map(function (d) { var cf = conflictFor(s.drafts, pid, d); return cf && cf.st === 'onetime' ? 'on ' + d + ' ' + DATE[d] : 'every ' + d + ' from ' + DATE[d]; });
           var sub = 'Will be removed from all task plans ' + (whenTxt.length > 1 ? whenTxt.slice(0, -1).join(', ') + ' and ' + whenTxt[whenTxt.length - 1] : whenTxt[0]);
           out.push(opt('Assign all occurrences from ' + from, function () { self.setState({ confirm: { pid: pid, scope: 'all', days: pending }, menu: null, tip: null }); }, sub, true));
         } else out.push(opt('Assign all occurrences from ' + from, function () { self.assignAll(pid); }));
