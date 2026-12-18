@@ -116,9 +116,9 @@ button{font-family:inherit}
 .cf-plan-row:first-child{border-top:0}
 .cf-cnt{font-size:13px;font-weight:500;color:#4a4d58;white-space:nowrap}
 .cf-cnt-warn{color:#94460d}
-.cf-card{display:flex;align-items:center;gap:16px;padding:8px 16px;min-height:44px;background:#f4f4f6;border:1px solid #e9eaec;border-radius:8px}
-.cf-card-name{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:600;color:#2b2d36;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cf-meta{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;color:#6b6e78;white-space:nowrap;min-width:40px}
+.cf-card{display:flex;align-items:center;gap:16px;padding:8px 16px;min-height:48px;background:#f4f4f6;border:1px solid #e9eaec;border-radius:8px}
+.cf-card-name{flex:1;min-width:0;font-size:14px;line-height:20px;font-weight:600;color:#3d3f49;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-meta{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:16px;color:#7c7f8e;white-space:nowrap;min-width:40px}
 .cf-meta-warn{color:#94460d}
 .cf-avatars{display:inline-flex;align-items:center;min-width:52px;justify-content:flex-end}
 .cf-avatar{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:#fff;border:1.5px solid #f4f4f6;margin-left:-4px}
@@ -546,10 +546,12 @@ function applyMove(drafts, pid, d, scope, sid) {
   else { c.base[d] = true; c.ov[d] = null; }
   return { pid: pid, day: d, shiftId: sid, scope: scope, prevs: prevs };
 }
-var AVATAR_BG = ['#a6b4e6', '#b268c4', '#5aa469', '#d9973a', '#5b8fd1', '#cf6b6b', '#7a7fd6', '#3f9e98'];
+// The three avatar colours of the Figma Avatars component (Property 1 = 1, 2, 3).
+var AVATAR_BG = ['#67ab64', '#aec1ea', '#ad64bc'];
+var AVATAR_OF = { wa: 0, jj: 1, ab: 2 };
 function avatarOf(pid) {
   var p = PEOPLE[pid], ini = p.name.split(' ').map(function (w) { return w[0]; }).join('').slice(0, 2);
-  return { ini: ini, name: p.name, style: 'background: ' + AVATAR_BG[ORDER.indexOf(pid) % AVATAR_BG.length] };
+  return { ini: ini, name: p.name, style: 'background: ' + AVATAR_BG[pid in AVATAR_OF ? AVATAR_OF[pid] : ORDER.indexOf(pid) % AVATAR_BG.length] };
 }
 // One card per task plan losing pid on day d: tasks, cleaners left after the move, their avatars.
 function lossCard(drafts, pl, pid, d) {
