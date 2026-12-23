@@ -32,6 +32,7 @@ button{font-family:inherit}
 .chip-dis-off{background:#f6f6f8;border-color:#f6f6f8;color:#c4c6cc;cursor:default}
 .chip-open{box-shadow:0 0 0 3px rgba(83,97,173,.2)}
 .chip-sep{width:1px;height:20px;background:#d9dadf;flex:none;margin:0 2px}
+.chip-wrap-end{margin-left:auto}
 .row-menu-btn{width:28px;height:28px;margin-left:2px;border:0;border-radius:6px;background:transparent;color:#6b6e78;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
 .row-menu-btn:hover{background:#f0f1f4;color:#3d3f49}
 .row-menu-btn.open{background:#e9eaf3;color:#3d3f49}
@@ -284,7 +285,7 @@ button{font-family:inherit}
                     </div>
                     <div style="display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; padding: 8px 12px; border-top: 1px solid #e9eaec">
                       <sc-for list="{{c.chips}}" as="ch" hint-placeholder-count="3">
-                        <div class="chip-wrap" onMouseEnter="{{ch.enter}}" onMouseLeave="{{ch.leave}}">
+                        <div class="{{ch.wrapCls}}" onMouseEnter="{{ch.enter}}" onMouseLeave="{{ch.leave}}">
                           <button class="{{ch.cls}}" disabled="{{ch.disabled}}" aria-disabled="{{ch.ariaDis}}" aria-haspopup="menu" aria-expanded="{{ch.expanded}}" aria-label="{{ch.aria}}" onClick="{{ch.click}}" onFocus="{{ch.enter}}" onBlur="{{ch.leave}}">
                             <sc-if value="{{ch.isConflictIcon}}" hint-placeholder-val="{{ false }}">
                               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M6 6l12 12"></path></svg>
@@ -776,7 +777,7 @@ class Component extends DCLogic {
           if (self.state.menu === key) self.setState({ menu: null });
           else self.setState({ menu: key, tip: null });
         },
-        sepAfter: false, isKebab: false, showLbl: true
+        sepAfter: false, isKebab: false, showLbl: true, wrapCls: 'chip-wrap'
       };
     });
     if (inPool || !member) return dayChips;
@@ -833,7 +834,7 @@ class Component extends DCLogic {
       enter: function () {},
       leave: function () {},
       click: function () { if (disabled) return; if (self.state.menu === key) self.setState({ menu: null }); else self.setState({ menu: key, tip: null }); },
-      sepAfter: false
+      sepAfter: false, wrapCls: 'chip-wrap chip-wrap-end'
     };
   }
 
