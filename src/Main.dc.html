@@ -35,6 +35,11 @@ button{font-family:inherit}
 .chip-dis-off{background:#f6f6f8;border-color:#f6f6f8;color:#c4c6cc;cursor:default}
 .chip-open{box-shadow:0 0 0 3px rgba(83,97,173,.2)}
 .chip-sep{width:1px;height:20px;background:#d9dadf;flex:none;margin:0 2px}
+.row-menu-btn{width:28px;height:28px;margin-left:2px;border:0;border-radius:6px;background:transparent;color:#6b6e78;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.row-menu-btn:hover{background:#f0f1f4;color:#3d3f49}
+.row-menu-btn.open{background:#e9eaf3;color:#3d3f49}
+.row-menu-btn:disabled{opacity:.4;cursor:default;background:transparent}
+.row-menu-btn:focus-visible{outline:2px solid #5361ad;outline-offset:1px}
 .chip-conflict{background:#fdf1e7;border:1px solid #f1c9a8;color:#94460d;cursor:default}
 .day-tag{width:44px;height:24px;border-radius:12px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .day-free{background:#ebedfa;border:1px solid #5361ad;color:#3a4796}
@@ -290,7 +295,12 @@ button{font-family:inherit}
                             <sc-if value="{{ch.isSkipped}}" hint-placeholder-val="{{ false }}">
                               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M9 3v4M15 3v4M10 13l4 4M14 13l-4 4"></path></svg>
                             </sc-if>
-                            <span class="lbl">{{ch.day}}</span>
+                            <sc-if value="{{ch.isKebab}}" hint-placeholder-val="{{ false }}">
+                              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5.5" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="12" cy="18.5" r="1.8"></circle></svg>
+                            </sc-if>
+                            <sc-if value="{{ch.showLbl}}" hint-placeholder-val="{{ true }}">
+                              <span class="lbl">{{ch.day}}</span>
+                            </sc-if>
                           </button>
                           <sc-if value="{{ch.showTip}}" hint-placeholder-val="{{ false }}">
                             <div class="tip" role="tooltip">{{ch.tip}}</div>
@@ -765,15 +775,15 @@ class Component extends DCLogic {
           if (self.state.menu === key) self.setState({ menu: null });
           else self.setState({ menu: key, tip: null });
         },
-        sepAfter: false
+        sepAfter: false, isKebab: false, showLbl: true
       };
     });
     if (inPool || !member) return dayChips;
-    return [this.allChip(pid, member)].concat(dayChips);
+    return dayChips.concat([this.rowMenu(pid, member)]);
   }
 
-  // The All chip: a bulk action on all future occurrences of every plan day (never a single date).
-  allChip(pid, member) {
+  // Row menu (kebab after the day chips): bulk actions on every plan day from this shift instance on.
+  rowMenu(pid, member) {
     var self = this;
     var s = this.state;
     var person = PEOPLE[pid];
@@ -790,14 +800,8 @@ class Component extends DCLogic {
       if (cf && cf.kind === 'full' && !works(sts[i])) conflicts.push({ d: d, cf: cf });
     });
     var pending = days.filter(function (d) { var cf = conflictFor(s.drafts, pid, d); return cf && !member.base[d]; });
-    var anySkipped = sts.some(function (st) { return st === 'skipped'; });
-    var cls, disabled = false, tip = 'Bulk action for all days';
-    if (person.absent) { cls = allEvery ? 'chip chip-dis-on' : 'chip chip-dis-off'; disabled = true; }
-    else if (conflicts.length) cls = 'chip chip-conflict';
-    else if (anySkipped) cls = 'chip chip-skipped chip-all-skip';
-    else if (allEvery) cls = 'chip chip-assigned';
-    else cls = 'chip chip-none';
-    if (isOpen) cls += ' chip-open';
+    var disabled = !!person.absent;
+    var cls = 'row-menu-btn' + (isOpen ? ' open' : '');
     var first = conflicts[0];
     // One line per conflicting day: a bulk assign can clash with several days and several shifts.
     var locs = [];
@@ -807,27 +811,28 @@ class Component extends DCLogic {
       var out = [];
       function opt(label, act, sub, warn) { return { label: label, sub: sub || '', warn: !!warn, plainSub: !!sub && !warn, disabled: false, act: act }; }
       var from = DATE[inst] || DATE[days[0]];
+      var fromTxt = 'From ' + from;
       if (!allEvery) {
         if (pending.length) {
           var whenTxt = pending.map(function (d) { var cf = conflictFor(s.drafts, pid, d); return cf && cf.st === 'onetime' ? 'on ' + d + ' ' + DATE[d] : 'every ' + d + ' from ' + DATE[d]; });
           var sub = 'Will be removed from all task plans ' + (whenTxt.length > 1 ? whenTxt.slice(0, -1).join(', ') + ' and ' + whenTxt[whenTxt.length - 1] : whenTxt[0]);
-          out.push(opt('Assign all occurrences from ' + from, function () { self.setState({ confirm: { pid: pid, scope: 'all', days: pending }, menu: null, tip: null }); }, sub, true));
-        } else out.push(opt('Assign all occurrences from ' + from, function () { self.assignAll(pid); }));
+          out.push(opt('Assign to all shifts', function () { self.setState({ confirm: { pid: pid, scope: 'all', days: pending }, menu: null, tip: null }); }, sub, true));
+        } else out.push(opt('Assign to all shifts', function () { self.assignAll(pid); }, fromTxt));
       }
-      if (anyOn) out.push(opt('Unassign all occurrences from ' + from, function () { self.unassignAll(pid); }));
+      if (anyOn) out.push(opt('Unassign from all shifts', function () { self.unassignAll(pid); }, fromTxt));
       return out;
     }
     return {
-      day: 'All', cls: cls, disabled: disabled, ariaDis: 'false',
-      isConflictIcon: !person.absent && conflicts.length > 0, isOnetime: false, isSkipped: false,
-      tip: tip, showTip: !!tip && s.tip === key && !s.menu,
-      open: isOpen, expanded: isOpen ? 'true' : 'false', aria: 'All days' + (tip ? ' - ' + tip : ''),
+      day: '', cls: cls, disabled: disabled, ariaDis: 'false',
+      isConflictIcon: false, isOnetime: false, isSkipped: false, isKebab: true, showLbl: false,
+      tip: '', showTip: false,
+      open: isOpen, expanded: isOpen ? 'true' : 'false', aria: 'Actions for all shifts',
       hasInfo: !!first, info: info,
       options: isOpen ? opts() : [],
-      enter: function () { if (self.state.tip !== key) self.setState({ tip: key }); },
-      leave: function () { if (self.state.tip === key) self.setState({ tip: null }); },
+      enter: function () {},
+      leave: function () {},
       click: function () { if (disabled) return; if (self.state.menu === key) self.setState({ menu: null }); else self.setState({ menu: key, tip: null }); },
-      sepAfter: true
+      sepAfter: false
     };
   }
 
@@ -926,7 +931,7 @@ class Component extends DCLogic {
         total += rws.length;
         groups.push({ day: FULL[d], shift: shiftTime(cf.o), rows: rws });
       });
-      var when = cfm.scope === 'all' ? ' on all occurrences from ' + DATE[sh.inst] : (cfm.scope === 'only' ? ' on ' + DATE[cfm.d] : ' every ' + FULL[cfm.d] + ' from ' + DATE[cfm.d]);
+      var when = cfm.scope === 'all' ? ' on all shifts from ' + DATE[sh.inst] : (cfm.scope === 'only' ? ' on ' + DATE[cfm.d] : ' every ' + FULL[cfm.d] + ' from ' + DATE[cfm.d]);
       cv = {
         name: 'Move ' + pname + ' Here?',
         body: pname + ' will be assigned to ' + sh.label + when + ' and removed from ' + total + (total === 1 ? ' task plan:' : ' task plans:'),
